@@ -79,7 +79,7 @@ class CheckMojoTest {
                 .containsExactly(
                         wrong + " differs from the classes.",
                         missing + " is missing.",
-                        leftOver + " is left over from a package that is gone.");
+                        leftOver + " is left over: no package or focus gives it.");
         assertThat(wrong).content().endsWith("More text.\n");
         assertThat(missing).doesNotExist();
         assertThat(leftOver).exists();

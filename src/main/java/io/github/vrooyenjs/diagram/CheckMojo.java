@@ -21,7 +21,7 @@ public class CheckMojo extends DiagramMojo {
     /**
      * Compares the files with the classes, and logs each file that is wrong.
      *
-     * @throws MojoExecutionException if a class or a diagram cannot be read
+     * @throws MojoExecutionException if a setting is wrong, or a class or a diagram cannot be read
      * @throws MojoFailureException if a file is wrong
      */
     @Override

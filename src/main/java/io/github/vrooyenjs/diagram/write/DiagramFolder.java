@@ -42,7 +42,7 @@ public final class DiagramFolder {
     }
 
     /**
-     * Finds the files that the plugin made for packages that are gone.
+     * Finds the files that the plugin made and that no longer belong here.
      *
      * @param names the names of the files that belong here
      * @return the other files with the mark of the plugin, in the order of their names
@@ -88,7 +88,7 @@ public final class DiagramFolder {
             }
         }
         for (Path file : leftOver(files.keySet())) {
-            problems.add(file + " is left over from a package that is gone.");
+            problems.add(file + " is left over: no package or focus gives it.");
         }
         return List.copyOf(problems);
     }

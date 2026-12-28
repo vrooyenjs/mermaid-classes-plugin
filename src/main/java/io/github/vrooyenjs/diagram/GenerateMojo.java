@@ -12,7 +12,7 @@ import org.apache.maven.plugins.annotations.Mojo;
 
 /**
  * Writes one Markdown file, with a Mermaid class diagram, for each package of the project. It
- * deletes the file of a package that is gone.
+ * deletes each file that no longer belongs, such as that of a package that is gone.
  */
 @Mojo(name = "generate", defaultPhase = LifecyclePhase.PROCESS_CLASSES, threadSafe = true)
 public class GenerateMojo extends DiagramMojo {
@@ -25,7 +25,8 @@ public class GenerateMojo extends DiagramMojo {
     /**
      * Writes the diagrams.
      *
-     * @throws MojoExecutionException if a class cannot be read, or a file cannot be written
+     * @throws MojoExecutionException if a setting is wrong, a class cannot be read, or a file
+     *     cannot be written
      */
     @Override
     public void execute() throws MojoExecutionException {
@@ -48,7 +49,7 @@ public class GenerateMojo extends DiagramMojo {
             // A file system that ignores case can have the old and the new file under one name.
             for (Path file : leftOver) {
                 Files.delete(file);
-                getLog().info("Deleted " + file + ", because its package is gone.");
+                getLog().info("Deleted " + file + ", because it is left over.");
             }
             folder.write(files);
             getLog().info("Class diagrams written: " + files.size() + ".");

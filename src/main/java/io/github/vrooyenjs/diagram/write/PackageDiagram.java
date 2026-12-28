@@ -1,14 +1,12 @@
 package io.github.vrooyenjs.diagram.write;
 
 import io.github.vrooyenjs.diagram.read.JavaType;
-import io.github.vrooyenjs.diagram.read.TypeKind;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
-/** The Markdown file of one package: a title and a Mermaid class diagram. */
+/** The Markdown file of one package. A large package has a diagram for each group of types. */
 public final class PackageDiagram {
 
     /** The first line of each file. It shows that the plugin made the file, and can delete it. */
@@ -19,57 +17,119 @@ public final class PackageDiagram {
     private PackageDiagram() {}
 
     /**
-     * Writes the file. It shows only relations between types of this package.
+     * Makes the file. It shows only relations between types of this package.
      *
      * @param packageName the package
      * @param types its types, in the order of the diagram
-     * @return the text, with {@code \n} at the end of each line on every system
+     * @param maxTypes how many types one diagram can have; 0 for no limit
+     * @param focus the full names of the types that have a focused diagram
+     * @return the file, with {@code \n} at the end of each line on every system
      */
-    public static String of(String packageName, List<JavaType> types) {
-        Map<String, JavaType> byName =
-                types.stream().collect(Collectors.toMap(JavaType::fullName, Function.identity()));
+    public static DiagramFile of(
+            String packageName, List<JavaType> types, int maxTypes, Set<String> focus) {
+        String file = packageName + ".md";
+        List<String> warnings = new ArrayList<>();
         StringJoiner lines = new StringJoiner("\n", "", "\n");
-        lines.add(MARK);
-        lines.add("");
-        lines.add("# Package " + packageName);
-        lines.add("");
-        lines.add("```mermaid");
-        lines.add("classDiagram");
-        for (JavaType type : types) {
-            String mark = type.kind().mark();
-            lines.add("    class " + type.name() + (mark.isEmpty() ? "" : " <<" + mark + ">>"));
+        lines.add(MARK).add("").add("# Package " + packageName).add("");
+        if (isTooLarge(types, maxTypes)) {
+            addGroups(file, types, maxTypes, focus, lines, warnings);
+        } else {
+            ClassDiagram.add(types, lines);
         }
-        for (JavaType type : types) {
-            addRelations(type, byName, lines);
-        }
-        lines.add("```");
-        return lines.toString();
+        return new DiagramFile(file, lines.toString(), warnings);
     }
 
     /**
-     * Adds the lines from one type to the others. A parent that is also a field shows once.
+     * Whether a diagram has too many types.
      *
-     * @param type the type
-     * @param byName the types of the package
+     * @param types the types
+     * @param maxTypes how many it can have; 0 for no limit
+     * @return true if it has more
+     */
+    static boolean isTooLarge(List<JavaType> types, int maxTypes) {
+        return maxTypes > 0 && types.size() > maxTypes;
+    }
+
+    /**
+     * Adds a part for each group of connected types, and a list of the types with no connection.
+     *
+     * @param file the name of the file
+     * @param types the types of the package
+     * @param maxTypes how many types one diagram can have
+     * @param focus the full names of the types that have a focused diagram
+     * @param lines gets the lines
+     * @param warnings gets a sentence for each diagram that is too large
+     */
+    private static void addGroups(
+            String file,
+            List<JavaType> types,
+            int maxTypes,
+            Set<String> focus,
+            StringJoiner lines,
+            List<String> warnings) {
+        lines.add("This package has " + types.size() + " types. Each part has connected types.");
+        TypeGraph graph = new TypeGraph(types);
+        List<JavaType> alone = new ArrayList<>();
+        for (List<JavaType> group : graph.groups()) {
+            if (graph.isAlone(group.getFirst())) {
+                alone.addAll(group);
+                continue;
+            }
+            JavaType centre = graph.centre(group);
+            lines.add("").add("## Around " + centre.name()).add("");
+            List<JavaType> starts =
+                    group.stream().filter(type -> focus.contains(type.fullName())).toList();
+            if (!isTooLarge(group, maxTypes)) {
+                ClassDiagram.add(group, lines);
+            } else if (starts.isEmpty()) {
+                ClassDiagram.add(group, lines);
+                warnings.add(
+                        file
+                                + " has a diagram of "
+                                + group.size()
+                                + " types, which is too large. The limit is "
+                                + maxTypes
+                                + ". Make a focused diagram instead: set \"focus\" to a class, for"
+                                + " example "
+                                + centre.fullName()
+                                + ", and \"levels\" to how far to go from it.");
+            } else {
+                addLinks(group, starts, lines);
+            }
+        }
+        if (!alone.isEmpty()) {
+            lines.add("").add("## Types with no connection in this package").add("");
+            addNames(alone, lines);
+        }
+    }
+
+    /**
+     * Adds links to the focused diagrams of a group, and the names of its types.
+     *
+     * @param group the types
+     * @param starts the types that have a focused diagram
      * @param lines gets the lines
      */
-    private static void addRelations(
-            JavaType type, Map<String, JavaType> byName, StringJoiner lines) {
-        JavaType superclass = byName.get(type.superclass());
-        if (superclass != null) {
-            lines.add("    " + superclass.name() + " <|-- " + type.name());
+    private static void addLinks(List<JavaType> group, List<JavaType> starts, StringJoiner lines) {
+        lines.add(
+                "This part is too large for one diagram. These diagrams show the types near one:");
+        lines.add("");
+        for (JavaType start : starts) {
+            lines.add("- [" + start.name() + "](" + FocusDiagram.fileOf(start) + ")");
         }
-        String toInterface = type.kind() == TypeKind.INTERFACE ? " <|-- " : " <|.. ";
-        for (String name : type.interfaces()) {
-            if (byName.containsKey(name)) {
-                lines.add("    " + byName.get(name).name() + toInterface + type.name());
-            }
-        }
-        for (String name : type.uses()) {
-            boolean parent = name.equals(type.superclass()) || type.interfaces().contains(name);
-            if (byName.containsKey(name) && !parent) {
-                lines.add("    " + type.name() + " --> " + byName.get(name).name());
-            }
+        lines.add("").add("It has " + group.size() + " types:").add("");
+        addNames(group, lines);
+    }
+
+    /**
+     * Adds a list of types.
+     *
+     * @param types the types
+     * @param lines gets the lines
+     */
+    private static void addNames(List<JavaType> types, StringJoiner lines) {
+        for (JavaType type : types) {
+            lines.add("- `" + type.name() + "`");
         }
     }
 }

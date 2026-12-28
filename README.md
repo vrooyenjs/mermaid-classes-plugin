@@ -28,6 +28,40 @@ classDiagram
     Order --> Item
 ```
 
+### Large packages
+
+A diagram with many types is hard to read. When a package has more than `maxTypes` types, its file has
+one diagram for each group of connected types, and a list of the types with no connection.
+
+A group can still have more than `maxTypes` types. Then the build gives a warning that the diagram is
+too large, and names a class to focus on.
+
+### Focus on a class
+
+`focus` names the classes to zoom into. Each one gets a file of its own, such as
+`focus-shop.Order.md`. It shows the class and the types near it in the same package. `levels` says how
+many connections to follow: 1 shows the types that the class uses, extends or implements, and those
+that use, extend or implement it. 2 also shows the types next to those.
+
+```xml
+<configuration>
+  <focus>
+    <type>shop.Order</type>
+    <type>shop.Customer</type>
+  </focus>
+  <levels>2</levels>
+</configuration>
+```
+
+The file of the package then links to the focused diagrams, in place of the large diagram that they
+come from. To try a class first, use the command line:
+
+```
+mvn process-classes mermaid-classes:generate "-Dmermaid-classes.focus=shop.Order" "-Dmermaid-classes.levels=2"
+```
+
+Put the settings in the POM to keep the file. The next `generate` without them deletes it.
+
 The plugin reads the compiled classes and never runs them. The same classes always give the same text.
 
 ## Use
@@ -51,8 +85,8 @@ It needs Java 25 or newer to run Maven. The build here runs on Maven 3.9.
 
 ## Goals
 
-**`generate`** runs in the phase `process-classes`. It writes the diagrams, and deletes the file of a
-package that is gone. The first line of each file is a comment that says that the plugin made it. The
+**`generate`** runs in the phase `process-classes`. It writes the diagrams, and deletes each file
+that no longer belongs, such as that of a package that is gone. The first line of each file is a comment that says that the plugin made it. The
 plugin deletes only a file with that line, so your own files can be in the same folder. If there are
 no compiled classes, it deletes nothing.
 
@@ -60,7 +94,7 @@ no compiled classes, it deletes nothing.
 
 - differs from what `generate` writes. The line ends of Windows are not a difference.
 - is missing.
-- is left over from a package that is gone.
+- is left over, for example from a package that is gone.
 
 It names each file. This command corrects them:
 
@@ -84,6 +118,9 @@ module look left over to the others.
 |---------|----------|---------|--------------|
 | `outputDirectory` | `mermaid-classes.outputDirectory` | `docs/diagrams` | The folder for the diagrams. |
 | `classesDirectory` | none | `target/classes` | The compiled classes to read. |
+| `maxTypes` | `mermaid-classes.maxTypes` | `15` | How many types one diagram can have. `0` is no limit. |
+| `focus` | `mermaid-classes.focus` | none | The classes to zoom into, with their package. |
+| `levels` | `mermaid-classes.levels` | `1` | How many connections to follow from each of them. |
 | `skip` | `mermaid-classes.skip` | `false` | `true` skips both goals. |
 
 ## Build from source

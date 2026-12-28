@@ -2,14 +2,21 @@ package io.github.vrooyenjs.diagram;
 
 import io.github.vrooyenjs.diagram.read.ClassFolder;
 import io.github.vrooyenjs.diagram.read.JavaType;
+import io.github.vrooyenjs.diagram.write.DiagramFile;
+import io.github.vrooyenjs.diagram.write.FocusDiagram;
 import io.github.vrooyenjs.diagram.write.PackageDiagram;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.apache.maven.plugin.AbstractMojo;
+import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Parameter;
 
 /** The settings that the goals share, and the diagrams that the classes give. */
@@ -33,28 +40,87 @@ abstract class DiagramMojo extends AbstractMojo {
             required = true)
     File outputDirectory;
 
+    /** How many types one diagram can have. A larger package is split; 0 for no limit. */
+    @Parameter(property = "mermaid-classes.maxTypes", defaultValue = "15")
+    int maxTypes = 15;
+
+    /** The classes to zoom into, with their package. Each gets a diagram of the types near it. */
+    @Parameter(property = "mermaid-classes.focus")
+    List<String> focus;
+
+    /** How many connections a focused diagram follows from its class, in both directions. */
+    @Parameter(property = "mermaid-classes.levels", defaultValue = "1")
+    int levels = 1;
+
     /** Makes the goal; Maven sets its parameters. */
     DiagramMojo() {
         super();
     }
 
     /**
-     * Makes the diagram of each package.
+     * Makes the diagram of each package and of each class to zoom into. It warns about each diagram
+     * that is too large.
      *
      * @return the text of each file, by the name of the file
      * @throws IOException if a class cannot be read
+     * @throws MojoExecutionException if a setting is wrong
      */
-    SortedMap<String, String> diagrams() throws IOException {
+    SortedMap<String, String> diagrams() throws IOException, MojoExecutionException {
+        if (maxTypes < 0) {
+            throw new MojoExecutionException("maxTypes is " + maxTypes + ". Use 0 or more.");
+        }
+        if (levels <= 0) {
+            throw new MojoExecutionException("levels is " + levels + ". Use 1 or more.");
+        }
+        List<JavaType> types = ClassFolder.read(classesDirectory.toPath());
         SortedMap<String, List<JavaType>> packages =
-                ClassFolder.read(classesDirectory.toPath()).stream()
+                types.stream()
                         .collect(
                                 Collectors.groupingBy(
                                         JavaType::packageName, TreeMap::new, Collectors.toList()));
+        Set<String> starts = starts();
+        List<DiagramFile> diagrams = new ArrayList<>();
+        for (Map.Entry<String, List<JavaType>> entry : packages.entrySet()) {
+            String name = entry.getKey().isEmpty() ? "(no name)" : entry.getKey();
+            diagrams.add(PackageDiagram.of(name, entry.getValue(), maxTypes, starts));
+        }
+        for (JavaType type : types) {
+            if (starts.remove(type.fullName())) {
+                List<JavaType> all = packages.get(type.packageName());
+                diagrams.add(FocusDiagram.of(type, all, levels, maxTypes));
+            }
+        }
+        // A module with no classes gets the settings of its parent too.
+        if (!types.isEmpty()) {
+            for (String name : starts) {
+                getLog().warn(
+                                "No class "
+                                        + name
+                                        + " to focus on. Give a top-level class with its package.");
+            }
+        }
         SortedMap<String, String> files = new TreeMap<>();
-        packages.forEach((name, types) -> {
-            String title = name.isEmpty() ? "(no name)" : name;
-            files.put(title + ".md", PackageDiagram.of(title, types));
-        });
+        for (DiagramFile diagram : diagrams) {
+            diagram.warnings().forEach(getLog()::warn);
+            files.put(diagram.name(), diagram.text());
+        }
         return files;
+    }
+
+    /**
+     * The classes to zoom into.
+     *
+     * @return their names, without spaces around them
+     */
+    private Set<String> starts() {
+        Set<String> starts = new TreeSet<>();
+        if (focus != null) {
+            for (String name : focus) {
+                if (name != null && !name.isBlank()) {
+                    starts.add(name.strip());
+                }
+            }
+        }
+        return starts;
     }
 }
