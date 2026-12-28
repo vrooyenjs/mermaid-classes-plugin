@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import javax.tools.ToolProvider;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +24,7 @@ class PackageOverviewTest {
     @TempDir private Path folder;
 
     /** The source files to compile. */
-    private final List<String> sources = new ArrayList<>();
+    private Sources sources;
 
     /** The goal, set as Maven does. */
     private final GenerateMojo goal = new GenerateMojo();
@@ -33,6 +32,7 @@ class PackageOverviewTest {
     /** Sets the folders. */
     @BeforeEach
     void setUp() {
+        sources = new Sources(folder.resolve("src"));
         goal.classesDirectory = folder.resolve("classes").toFile();
         goal.outputDirectory = folder.resolve("docs").toFile();
     }
@@ -219,21 +219,12 @@ class PackageOverviewTest {
 
     /** Adds a source file. */
     private void source(String name, String code) throws IOException {
-        Path file = folder.resolve("src").resolve(name);
-        Files.createDirectories(file.getParent());
-        Files.writeString(file, code);
-        sources.add(file.toString());
+        sources.add(name, code);
     }
 
     /** Compiles the source files. */
     private void compile() {
-        List<String> arguments = new ArrayList<>(List.of("-proc:none", "-d"));
-        arguments.add(goal.classesDirectory.toString());
-        arguments.addAll(sources);
-        int result =
-                ToolProvider.getSystemJavaCompiler()
-                        .run(null, null, null, arguments.toArray(String[]::new));
-        assertThat(result).isZero();
+        sources.compile(goal.classesDirectory.toPath());
     }
 
     /** Compiles the source files, runs the goal and reads the overview. */

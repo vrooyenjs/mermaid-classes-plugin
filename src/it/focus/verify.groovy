@@ -7,5 +7,12 @@ def docs = new File(basedir, 'docs/diagrams')
 assert docs.list().sort() == ['focus-shop.Item.md', 'focus-shop.Shop.md', 'shop.md']
 def focus = new File(docs, 'focus-shop.Shop.md').text
 assert focus.contains('Order --> Line')
-assert !focus.contains('Item')
+assert !focus.contains('class Item')
 assert new File(docs, 'shop.md').text.contains('- [Shop](focus-shop.Shop.md)')
+assert focus.contains('''    class Order <<Record>> {
+        +Order(Line)
+        #hide()$
+        +line() Line
+        +total() int
+    }
+''')

@@ -29,6 +29,40 @@ classDiagram
     Order --> Item
 ```
 
+### Methods
+
+A class also shows its public methods, for example `+find(String) Order`. A static method has a line
+under it, and an abstract one is in italics. Methods that most classes have are left out. Two settings
+change this, and both also take `all` and `none`.
+
+`methods` says which methods to show, by who can call them:
+
+| Word | Sign |
+|------|------|
+| `public` | `+` |
+| `protected` | `#` |
+| `package` | `~` |
+| `private` | `-` |
+
+`usualMethods` says which of the usual methods to show too:
+
+| Word | Methods |
+|------|---------|
+| `constructors` | Each constructor. |
+| `accessors` | `getName`, `isName` and `setName` for a field `name`, and the methods of a record's fields. |
+| `object` | `equals`, `hashCode` and `toString`. |
+| `enum` | `values` and `valueOf`. |
+
+A usual method shows only if `methods` selects it too. This shows the public and protected methods, and
+the constructors:
+
+```xml
+<configuration>
+  <methods>public,protected</methods>
+  <usualMethods>constructors</usualMethods>
+</configuration>
+```
+
 ### All packages
 
 A project with two or more packages also gets the file `package-overview.md`. It shows which package
@@ -134,6 +168,8 @@ module look left over to the others.
 | `maxPackages` | `mermaid-classes.maxPackages` | `15` | How many packages the overview can show. `0` is no limit. |
 | `focus` | `mermaid-classes.focus` | none | The classes to zoom into, with their package. |
 | `levels` | `mermaid-classes.levels` | `1` | How many connections to follow from each of them. |
+| `methods` | `mermaid-classes.methods` | `public` | The methods to show, by who can call them. |
+| `usualMethods` | `mermaid-classes.usualMethods` | `none` | The usual methods to show too. |
 | `skip` | `mermaid-classes.skip` | `false` | `true` skips both goals. |
 
 ## Build from source

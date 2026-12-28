@@ -19,10 +19,11 @@ Each part below is one commit. It builds and passes every gate on its own.
 4. [x] **An overview** of all packages, and which package uses which. It counts each type that the
    compiled code names, and not only fields and parents. The file of each package shows the packages around
    it. An overview with more than 15 packages has only links.
+5. [x] **Methods.** A type shows its public methods, without the usual ones such as getters and
+   `toString`. `methods` selects other visibilities, and `usualMethods` shows the usual ones.
 
 ## Before version 1.0.0
 
-5. [ ] **Methods.** Show the public methods of a type, with a setting for none, some or all.
 6. [ ] **Nested types.** Today they count as the type around them. Show the variants of a sealed
    interface, because they say what it can be.
 7. [ ] **Filters:** packages and types to leave out.
@@ -34,7 +35,6 @@ Each part below is one commit. It builds and passes every gate on its own.
 
 - **The name.** `mermaid-classes-maven-plugin` is a proposal. `class-diagram-maven-plugin` is in use by
   another project on Maven Central.
-- **Methods:** which ones matter? A diagram with all of them is too large.
 - **Other packages:** does a diagram show a parent or a field from another package of the project?
   Today no diagram does, and a focused one does not either.
 - **Java 25:** the plugin reads classes with `java.lang.classfile`, which is final since Java 24. The

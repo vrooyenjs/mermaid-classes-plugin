@@ -64,6 +64,17 @@ abstract class DiagramMojo extends AbstractMojo {
     @Parameter(property = "mermaid-classes.levels", defaultValue = "1")
     int levels = 1;
 
+    /** The methods to show: {@code public}, {@code protected}, {@code package}, {@code private}. */
+    @Parameter(property = "mermaid-classes.methods", defaultValue = "public")
+    List<String> methods = List.of("public");
+
+    /**
+     * The usual methods to show too: {@code constructors}, {@code accessors}, {@code object},
+     * {@code enum}.
+     */
+    @Parameter(property = "mermaid-classes.usualMethods", defaultValue = "none")
+    List<String> usualMethods = List.of("none");
+
     /** Makes the goal; Maven sets its parameters. */
     DiagramMojo() {
         super();
@@ -88,7 +99,8 @@ abstract class DiagramMojo extends AbstractMojo {
             throw new MojoExecutionException("levels is " + levels + ". Use 1 or more.");
         }
         ProjectClasses classes = ClassFolder.read(classesDirectory.toPath());
-        List<JavaType> types = classes.types();
+        MethodFilter filter = MethodFilter.parse(methods, usualMethods);
+        List<JavaType> types = classes.types().stream().map(filter::apply).toList();
         SortedMap<String, List<JavaType>> packages =
                 types.stream()
                         .collect(

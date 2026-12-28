@@ -12,6 +12,7 @@ import java.util.TreeSet;
  * @param superclass the class it extends; empty for none, and for {@code Object}
  * @param interfaces the interfaces that it names itself
  * @param uses the types of its fields, also those between {@code <} and {@code >}
+ * @param methods its constructors and methods, in the order of the diagram
  */
 public record JavaType(
         String packageName,
@@ -19,12 +20,24 @@ public record JavaType(
         TypeKind kind,
         String superclass,
         List<String> interfaces,
-        List<String> uses) {
+        List<String> uses,
+        List<JavaMethod> methods) {
 
     /** Keeps each name once, in order, so that the same classes give the same diagram. */
     public JavaType {
         interfaces = List.copyOf(new TreeSet<>(interfaces));
         uses = List.copyOf(new TreeSet<>(uses));
+        methods = List.copyOf(methods);
+    }
+
+    /**
+     * The same type with other methods.
+     *
+     * @param others the methods
+     * @return the new type
+     */
+    public JavaType withMethods(List<JavaMethod> others) {
+        return new JavaType(packageName, name, kind, superclass, interfaces, uses, others);
     }
 
     /**

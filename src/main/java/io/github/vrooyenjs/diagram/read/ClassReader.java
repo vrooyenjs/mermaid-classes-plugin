@@ -40,13 +40,16 @@ final class ClassReader {
             collect(typeOf(field), uses);
         }
         uses.remove(fullName);
+        String name = fullName.substring(dot + 1);
+        TypeKind kind = kindOf(model, superclass);
         return new JavaType(
                 dot < 0 ? "" : fullName.substring(0, dot),
-                fullName.substring(dot + 1),
-                kindOf(model, superclass),
+                name,
+                kind,
                 HIDDEN_SUPERCLASSES.contains(superclass) ? "" : superclass,
                 model.interfaces().stream().map(ClassReader::nameOf).toList(),
-                List.copyOf(uses));
+                List.copyOf(uses),
+                MethodReader.read(model, name, kind));
     }
 
     /**

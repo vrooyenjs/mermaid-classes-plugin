@@ -23,6 +23,8 @@
         <version>@project.version@</version>
         <configuration>
           <maxTypes>3</maxTypes>
+          <methods>public,protected</methods>
+          <usualMethods>constructors,accessors</usualMethods>
         </configuration>
         <executions>
           <execution>
