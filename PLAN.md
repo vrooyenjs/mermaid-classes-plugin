@@ -35,9 +35,9 @@ Each part below is one commit. It builds and passes every gate on its own.
    box with a name, and links to the file of that package. It shows nothing else of that package.
    [x] **Projects with modules.** Each module gets its own diagrams. A sample has a parent and two modules.
 
-## Before version 1.0.0
+## Version 1.0.0
 
-10. [ ] **Release 1.0.0** on Maven Central. The owner makes the GitHub repository, pushes, and tags.
+10. [ ] **Release 1.0.0** on Maven Central. The version is set. The owner pushes, tags and publishes.
 
 ## Questions for the owner
 

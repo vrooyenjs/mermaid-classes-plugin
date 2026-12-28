@@ -1,11 +1,12 @@
 # mermaid-classes-maven-plugin
 
+[![Build](https://github.com/vrooyenjs/mermaid-classes-plugin/actions/workflows/build.yml/badge.svg)](https://github.com/vrooyenjs/mermaid-classes-plugin/actions/workflows/build.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.vrooyenjs/mermaid-classes-maven-plugin)](https://central.sonatype.com/artifact/io.github.vrooyenjs/mermaid-classes-maven-plugin)
+
 A Maven plugin that draws the classes of a project. Its `generate` goal writes one Markdown file for
 each package, with a [Mermaid](https://mermaid.js.org/syntax/classDiagram.html) class diagram. GitHub
 shows such a diagram as a picture. The diagrams use the syntax of the latest Mermaid. The `check` goal
 fails the build when a file is out of date.
-
-**Status:** in development, and not on Maven Central yet. [The plan](PLAN.md) says what comes next.
 
 ## What a diagram shows
 
@@ -207,7 +208,7 @@ It needs Java 25 or newer to run Maven. The build here runs on Maven 3.9.
 <plugin>
   <groupId>io.github.vrooyenjs</groupId>
   <artifactId>mermaid-classes-maven-plugin</artifactId>
-  <version>1.0.0-SNAPSHOT</version>
+  <version>1.0.0</version>
   <executions>
     <execution>
       <goals>
@@ -216,6 +217,12 @@ It needs Java 25 or newer to run Maven. The build here runs on Maven 3.9.
     </execution>
   </executions>
 </plugin>
+```
+
+To try it without a change to the POM, use the full name of the plugin:
+
+```
+mvn compile io.github.vrooyenjs:mermaid-classes-maven-plugin:1.0.0:generate "-Dmermaid-classes.outputDirectory=target/diagrams"
 ```
 
 ## Goals
