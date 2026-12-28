@@ -39,9 +39,9 @@ public class GenerateMojo extends DiagramMojo {
             DiagramFolder folder = new DiagramFolder(outputDirectory.toPath());
             List<Path> leftOver = folder.leftOver(files.keySet());
             if (files.isEmpty() && !leftOver.isEmpty()) {
-                // Without compiled classes, each diagram looks left over.
+                // With no classes, each diagram looks left over.
                 getLog().warn(
-                                "No compiled classes in "
+                                "No classes to draw in "
                                         + classesDirectory
                                         + ". The diagrams stay as they are.");
                 return;

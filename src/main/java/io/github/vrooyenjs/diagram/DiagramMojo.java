@@ -4,6 +4,7 @@ import io.github.vrooyenjs.diagram.read.ClassFolder;
 import io.github.vrooyenjs.diagram.read.JavaType;
 import io.github.vrooyenjs.diagram.read.NestedTypes;
 import io.github.vrooyenjs.diagram.read.ProjectClasses;
+import io.github.vrooyenjs.diagram.read.TypePatterns;
 import io.github.vrooyenjs.diagram.write.DiagramFile;
 import io.github.vrooyenjs.diagram.write.FocusDiagram;
 import io.github.vrooyenjs.diagram.write.PackageDiagram;
@@ -98,6 +99,13 @@ abstract class DiagramMojo extends AbstractMojo {
     @Parameter(property = "mermaid-classes.nestedTypes", defaultValue = "variants")
     String nestedTypes = "variants";
 
+    /**
+     * The types and packages to leave out, with their full names. A {@code *} stands for any
+     * characters: for example {@code shop.internal.*} or {@code *Exception}.
+     */
+    @Parameter(property = "mermaid-classes.excludes")
+    List<String> excludes;
+
     /** Makes the goal; Maven sets its parameters. */
     DiagramMojo() {
         super();
@@ -121,7 +129,11 @@ abstract class DiagramMojo extends AbstractMojo {
         if (levels <= 0) {
             throw new MojoExecutionException("levels is " + levels + ". Use 1 or more.");
         }
-        ProjectClasses classes = ClassFolder.read(classesDirectory.toPath(), nested());
+        ProjectClasses classes =
+                ClassFolder.read(
+                        classesDirectory.toPath(),
+                        nested(),
+                        new TypePatterns(excludes == null ? List.of() : excludes));
         TypeFilter filter = TypeFilter.parse(methods, usualMethods, "relations", relations);
         TypeFilter focusFilter =
                 TypeFilter.parse(methods, usualMethods, "focusRelations", focusRelations);

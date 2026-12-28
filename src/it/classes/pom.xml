@@ -21,6 +21,12 @@
         <groupId>@project.groupId@</groupId>
         <artifactId>@project.artifactId@</artifactId>
         <version>@project.version@</version>
+        <configuration>
+          <excludes>
+            <exclude>shop.internal</exclude>
+            <exclude>*Exception</exclude>
+          </excludes>
+        </configuration>
         <executions>
           <execution>
             <goals>

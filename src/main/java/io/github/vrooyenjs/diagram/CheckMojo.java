@@ -43,9 +43,9 @@ public class CheckMojo extends DiagramMojo {
             throw new MojoFailureException(
                     "There are diagrams in "
                             + outputDirectory
-                            + ", but no compiled classes in "
+                            + ", but no classes to draw in "
                             + classesDirectory
-                            + ". Compile the project first. If it has no classes, delete the"
+                            + ". Compile the project first. If it has none to draw, delete the"
                             + " diagrams.");
         }
         problems.forEach(getLog()::error);

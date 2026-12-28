@@ -26,10 +26,10 @@ Each part below is one commit. It builds and passes every gate on its own.
    default. `relations` and `focusRelations` change this.
 6. [x] **Nested types.** A diagram shows the variants inside a sealed type, because they say what it can
    be. Any other nested type counts as the type around it. `nestedTypes` changes this.
+7. [x] **Filters.** `excludes` has patterns for the packages and types to leave out.
 
 ## Before version 1.0.0
 
-7. [ ] **Filters:** packages and types to leave out.
 8. [ ] **Names that Mermaid refuses.** Test each reserved word and each unusual name.
 9. [ ] **Projects with modules.** One sample with a parent and two modules.
 10. [ ] **Release 1.0.0** on Maven Central. The owner makes the GitHub repository, pushes, and tags.

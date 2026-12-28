@@ -30,10 +30,12 @@ public final class ClassFolder {
      *
      * @param folder the folder
      * @param nested which nested types to give
+     * @param excludes the types to leave out, with each use that they make
      * @return the classes; empty if there is no folder
      * @throws IOException if a file cannot be read, or is not a class file
      */
-    public static ProjectClasses read(Path folder, NestedTypes nested) throws IOException {
+    public static ProjectClasses read(Path folder, NestedTypes nested, TypePatterns excludes)
+            throws IOException {
         if (!Files.isDirectory(folder)) {
             return new ProjectClasses(List.of(), Map.of());
         }
@@ -55,20 +57,25 @@ public final class ClassFolder {
         TypeHomes homes = new TypeHomes(models.values(), nested);
         Map<String, Set<String>> names = new HashMap<>();
         Map<String, Set<String>> packageUses = new HashMap<>();
-        models.forEach((file, model) -> {
-            ClassDesc self = model.thisClass().asSymbol();
+        for (Map.Entry<Path, ClassModel> entry : models.entrySet()) {
+            ClassDesc self = entry.getValue().thisClass().asSymbol();
+            if (isLeftOut(self, homes, excludes)) {
+                continue;
+            }
             Set<String> types = names.computeIfAbsent(homes.of(self), name -> new HashSet<>());
             Set<String> packages =
                     packageUses.computeIfAbsent(self.packageName(), name -> new HashSet<>());
-            for (ClassDesc type : named.get(file)) {
-                types.add(homes.of(type));
-                packages.add(type.packageName());
+            for (ClassDesc type : named.get(entry.getKey())) {
+                if (!isLeftOut(type, homes, excludes)) {
+                    types.add(homes.of(type));
+                    packages.add(type.packageName());
+                }
             }
-        });
+        }
         List<JavaType> types = new ArrayList<>();
         for (Map.Entry<Path, ClassModel> entry : models.entrySet()) {
             ClassDesc self = entry.getValue().thisClass().asSymbol();
-            if (homes.shows(self)) {
+            if (homes.shows(self) && !isLeftOut(self, homes, excludes)) {
                 try {
                     types.add(ClassReader.read(entry.getValue(), homes, names.get(homes.of(self))));
                 } catch (IllegalArgumentException e) {
@@ -78,6 +85,18 @@ public final class ClassFolder {
         }
         types.sort(Comparator.comparing(JavaType::fullName));
         return new ProjectClasses(types, packageUses);
+    }
+
+    /**
+     * Whether the diagrams leave a class out.
+     *
+     * @param type the class
+     * @param homes the types that a diagram shows
+     * @param excludes the types to leave out
+     * @return true if a pattern matches the type that stands for the class
+     */
+    private static boolean isLeftOut(ClassDesc type, TypeHomes homes, TypePatterns excludes) {
+        return excludes.match(type.packageName(), homes.of(type));
     }
 
     /**
