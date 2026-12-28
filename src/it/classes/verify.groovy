@@ -13,6 +13,6 @@ classDiagram
     class Item <<Interface>>
     class Order <<Record>>
     Item <|.. Book
-    Order --> Item
+    Order o-- "*" Item
 ```
 '''

@@ -12,11 +12,28 @@ fails the build when a file is out of date.
 Each top-level type of the package, with its kind: class, abstract class, interface, annotation, enum
 or record. And how the types of the package are connected:
 
-| Line | Meaning |
-|------|---------|
-| `A <\|-- B` | B extends A. |
-| `A <\|.. B` | B implements the interface A. |
-| `A --> B` | A has a field of the type B, or a field such as `List<B>`. |
+| Line | Relationship | When |
+|------|--------------|------|
+| `A <\|-- B` | Inheritance | B extends A. |
+| `A <\|.. B` | Realization | B implements the interface A. |
+| `A *-- B` | Composition | A has a field of the type B, and fills it with its own `new`. |
+| `A o-- "*" B` | Aggregation | A has a field that holds many B, such as `List<B>`, `Map<String, B>` or `B[]`. |
+| `A --> B` | Association | A has any other field of the type B. For `Optional<B>` the line shows `"0..1"`. |
+| `A ..> B` | Dependency | A has no field for B, but its code uses B: in a method, a type argument or an annotation. |
+
+Two types have one line for a parent, and one line for the strongest of the other relationships. The
+table lists the strongest first. A field of the class's own type gives a line from the class to itself.
+
+A compiled class does not say who owns an object, so composition and aggregation follow the rules
+above. A collection of a library, such as an `ImmutableList`, counts as an association. A sealed type
+has no dependency on the types that it permits, because each of them has a line to it.
+
+`relations` selects the lines to show. Without `dependency`, a diagram has fewer lines, and a large
+package splits into smaller groups:
+
+```xml
+<relations>inheritance,realization,composition,aggregation,association</relations>
+```
 
 For example, three small types give this file:
 
@@ -26,7 +43,7 @@ classDiagram
     class Item <<Interface>>
     class Order <<Record>>
     Item <|.. Book
-    Order --> Item
+    Order o-- "*" Item
 ```
 
 ### Methods
@@ -86,8 +103,7 @@ too large, and names a class to focus on.
 
 `focus` names the classes to zoom into. Each one gets a file of its own, such as
 `focus-shop.Order.md`. It shows the class and the types near it in the same package. `levels` says how
-many connections to follow: 1 shows the types that the class uses, extends or implements, and those
-that use, extend or implement it. 2 also shows the types next to those.
+many connections to follow: 1 shows each type with a line to or from the class. 2 also shows the types next to those.
 
 ```xml
 <configuration>
@@ -170,6 +186,7 @@ module look left over to the others.
 | `levels` | `mermaid-classes.levels` | `1` | How many connections to follow from each of them. |
 | `methods` | `mermaid-classes.methods` | `public` | The methods to show, by who can call them. |
 | `usualMethods` | `mermaid-classes.usualMethods` | `none` | The usual methods to show too. |
+| `relations` | `mermaid-classes.relations` | `all` | The lines to show, by the names in the table above, in small letters. |
 | `skip` | `mermaid-classes.skip` | `false` | `true` skips both goals. |
 
 ## Build from source

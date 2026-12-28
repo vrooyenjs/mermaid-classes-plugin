@@ -21,6 +21,8 @@ Each part below is one commit. It builds and passes every gate on its own.
    it. An overview with more than 15 packages has only links.
 5. [x] **Methods.** A type shows its public methods, without the usual ones such as getters and
    `toString`. `methods` selects other visibilities, and `usualMethods` shows the usual ones.
+   [x] **Relationships.** A diagram shows inheritance, realization, composition, aggregation,
+   association and dependency, each with its own arrow. `relations` selects them.
 
 ## Before version 1.0.0
 

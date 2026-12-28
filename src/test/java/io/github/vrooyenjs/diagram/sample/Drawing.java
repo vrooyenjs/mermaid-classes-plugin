@@ -25,7 +25,7 @@ public class Drawing<T> extends BaseShape {
     /** Its own type. */
     protected Drawing<?> parent;
 
-    /** Its superclass, which shows only as a parent. */
+    /** Its superclass, which shows as a parent and as a field. */
     protected BaseShape base;
 
     /** Makes a drawing. */

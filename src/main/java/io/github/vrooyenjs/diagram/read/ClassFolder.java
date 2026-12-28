@@ -38,22 +38,59 @@ public final class ClassFolder {
         try (Stream<Path> all = Files.walk(folder)) {
             files = all.filter(ClassFolder::isClass).toList();
         }
-        List<JavaType> types = new ArrayList<>();
-        Map<String, Set<String>> uses = new HashMap<>();
+        Map<Path, ClassModel> topLevel = new HashMap<>();
+        Map<String, Set<String>> names = new HashMap<>();
         for (Path file : files) {
             try {
                 ClassModel model = ClassFile.of().parse(Files.readAllBytes(file));
-                String home = model.thisClass().asSymbol().packageName();
-                uses.computeIfAbsent(home, name -> new HashSet<>()).addAll(PackageNames.of(model));
+                String home = TypeNames.nameOf(model.thisClass().asSymbol());
+                names.computeIfAbsent(home, name -> new HashSet<>()).addAll(TypeNames.of(model));
                 if (isTopLevel(file)) {
-                    types.add(ClassReader.read(model));
+                    topLevel.put(file, model);
                 }
             } catch (IllegalArgumentException e) {
-                throw new IOException(file + " is not a class file that this Java can read.", e);
+                throw unreadable(file, e);
+            }
+        }
+        List<JavaType> types = new ArrayList<>();
+        for (Map.Entry<Path, ClassModel> entry : topLevel.entrySet()) {
+            try {
+                ClassModel model = entry.getValue();
+                String home = TypeNames.nameOf(model.thisClass().asSymbol());
+                types.add(ClassReader.read(model, names.get(home)));
+            } catch (IllegalArgumentException e) {
+                throw unreadable(entry.getKey(), e);
             }
         }
         types.sort(Comparator.comparing(JavaType::fullName));
+        Map<String, Set<String>> uses = new HashMap<>();
+        names.forEach((home, others) -> {
+            Set<String> packages = uses.computeIfAbsent(packageOf(home), name -> new HashSet<>());
+            others.forEach(other -> packages.add(packageOf(other)));
+        });
         return new ProjectClasses(types, uses);
+    }
+
+    /**
+     * Makes the error for a file that is not a class file.
+     *
+     * @param file the file
+     * @param cause what is wrong
+     * @return the error
+     */
+    private static IOException unreadable(Path file, IllegalArgumentException cause) {
+        return new IOException(file + " is not a class file that this Java can read.", cause);
+    }
+
+    /**
+     * The package of a type.
+     *
+     * @param fullName the type
+     * @return the package; empty for the package with no name
+     */
+    private static String packageOf(String fullName) {
+        int dot = fullName.lastIndexOf('.');
+        return dot < 0 ? "" : fullName.substring(0, dot);
     }
 
     /**

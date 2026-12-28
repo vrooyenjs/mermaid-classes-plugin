@@ -2,7 +2,7 @@ package io.github.vrooyenjs.diagram.write;
 
 import io.github.vrooyenjs.diagram.read.JavaMethod;
 import io.github.vrooyenjs.diagram.read.JavaType;
-import io.github.vrooyenjs.diagram.read.TypeKind;
+import io.github.vrooyenjs.diagram.read.Relation;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
@@ -61,7 +61,7 @@ final class ClassDiagram {
     }
 
     /**
-     * Adds the lines from one type to the others. A parent that is also a field shows once.
+     * Adds the lines from one type to the others.
      *
      * @param type the type
      * @param byName the types of the diagram
@@ -69,21 +69,17 @@ final class ClassDiagram {
      */
     private static void addRelations(
             JavaType type, Map<String, JavaType> byName, StringJoiner lines) {
-        JavaType superclass = byName.get(type.superclass());
-        if (superclass != null) {
-            lines.add("    " + superclass.name() + " <|-- " + type.name());
-        }
-        String toInterface = type.kind() == TypeKind.INTERFACE ? " <|-- " : " <|.. ";
-        for (String name : type.interfaces()) {
-            if (byName.containsKey(name)) {
-                lines.add("    " + byName.get(name).name() + toInterface + type.name());
+        for (Relation relation : type.relations()) {
+            JavaType other = byName.get(relation.target());
+            if (other == null) {
+                continue;
             }
-        }
-        for (String name : type.uses()) {
-            boolean parent = name.equals(type.superclass()) || type.interfaces().contains(name);
-            if (byName.containsKey(name) && !parent) {
-                lines.add("    " + type.name() + " --> " + byName.get(name).name());
-            }
+            String arrow = " " + relation.kind().arrow() + " ";
+            String count = relation.count().isEmpty() ? "" : "\"" + relation.count() + "\" ";
+            lines.add(
+                    relation.kind().isParent()
+                            ? "    " + other.name() + arrow + type.name()
+                            : "    " + type.name() + arrow + count + other.name());
         }
     }
 }

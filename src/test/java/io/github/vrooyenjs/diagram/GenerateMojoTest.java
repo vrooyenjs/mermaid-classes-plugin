@@ -70,8 +70,10 @@ class GenerateMojoTest {
                             class Shape <<Interface>>
                             Shape <|.. BaseShape
                             BaseShape <|-- Drawing
-                            Drawing --> Colour
-                            Drawing --> Point
+                            Drawing o-- "*" Colour
+                            Drawing o-- "*" Point
+                            Drawing --> BaseShape
+                            Drawing --> Drawing
                             Shape <|.. Point
                             Named <|-- Shape
                         ```

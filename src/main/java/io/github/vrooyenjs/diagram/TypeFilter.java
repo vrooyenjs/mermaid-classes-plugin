@@ -3,6 +3,7 @@ package io.github.vrooyenjs.diagram;
 import io.github.vrooyenjs.diagram.read.JavaMethod;
 import io.github.vrooyenjs.diagram.read.JavaType;
 import io.github.vrooyenjs.diagram.read.MethodRole;
+import io.github.vrooyenjs.diagram.read.RelationKind;
 import io.github.vrooyenjs.diagram.read.Visibility;
 import java.util.EnumSet;
 import java.util.List;
@@ -12,12 +13,14 @@ import java.util.stream.Collectors;
 import org.apache.maven.plugin.MojoExecutionException;
 
 /**
- * Selects the methods that the diagrams show.
+ * Selects the methods and the relations that the diagrams show.
  *
  * @param visibilities who can call them
  * @param roles what they are for
+ * @param relations how two types are connected
  */
-record MethodFilter(Set<Visibility> visibilities, Set<MethodRole> roles) {
+record TypeFilter(
+        Set<Visibility> visibilities, Set<MethodRole> roles, Set<RelationKind> relations) {
 
     /** The word that selects each value of a setting. */
     private static final String ALL = "all";
@@ -26,9 +29,10 @@ record MethodFilter(Set<Visibility> visibilities, Set<MethodRole> roles) {
     private static final String NONE = "none";
 
     /** Keeps copies of the sets. */
-    MethodFilter {
+    TypeFilter {
         visibilities = Set.copyOf(visibilities);
         roles = Set.copyOf(roles);
+        relations = Set.copyOf(relations);
     }
 
     /**
@@ -36,10 +40,11 @@ record MethodFilter(Set<Visibility> visibilities, Set<MethodRole> roles) {
      *
      * @param methods the words of the setting {@code methods}
      * @param usualMethods the words of the setting {@code usualMethods}
+     * @param relations the words of the setting {@code relations}
      * @return the filter
      * @throws MojoExecutionException if a word is wrong
      */
-    static MethodFilter parse(List<String> methods, List<String> usualMethods)
+    static TypeFilter parse(List<String> methods, List<String> usualMethods, List<String> relations)
             throws MojoExecutionException {
         Set<Visibility> visibilities =
                 parse("methods", methods, EnumSet.allOf(Visibility.class), Visibility.class);
@@ -50,17 +55,30 @@ record MethodFilter(Set<Visibility> visibilities, Set<MethodRole> roles) {
                         EnumSet.complementOf(EnumSet.of(MethodRole.OWN)),
                         MethodRole.class);
         roles.add(MethodRole.OWN);
-        return new MethodFilter(visibilities, roles);
+        Set<RelationKind> kinds =
+                parse(
+                        "relations",
+                        relations,
+                        EnumSet.allOf(RelationKind.class),
+                        RelationKind.class);
+        return new TypeFilter(visibilities, roles, kinds);
     }
 
     /**
-     * Leaves out the methods that the diagrams do not show.
+     * Leaves out what the diagrams do not show.
      *
      * @param type a type
-     * @return the type with the other methods
+     * @return the type with the rest
      */
     JavaType apply(JavaType type) {
-        return type.withMethods(type.methods().stream().filter(this::shows).toList());
+        return new JavaType(
+                type.packageName(),
+                type.name(),
+                type.kind(),
+                type.relations().stream()
+                        .filter(relation -> relations.contains(relation.kind()))
+                        .toList(),
+                type.methods().stream().filter(this::shows).toList());
     }
 
     /**
@@ -101,7 +119,7 @@ record MethodFilter(Set<Visibility> visibilities, Set<MethodRole> roles) {
                                 + word
                                 + "\". Use "
                                 + known.stream()
-                                        .map(MethodFilter::wordOf)
+                                        .map(TypeFilter::wordOf)
                                         .collect(Collectors.joining(", "))
                                 + ", all or none.");
             }

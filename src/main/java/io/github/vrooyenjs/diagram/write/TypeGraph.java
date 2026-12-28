@@ -1,8 +1,8 @@
 package io.github.vrooyenjs.diagram.write;
 
 import io.github.vrooyenjs.diagram.read.JavaType;
+import io.github.vrooyenjs.diagram.read.Relation;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -30,9 +30,7 @@ final class TypeGraph {
             links.put(type.fullName(), new TreeSet<>());
         }
         for (JavaType type : types) {
-            connect(type.fullName(), List.of(type.superclass()));
-            connect(type.fullName(), type.interfaces());
-            connect(type.fullName(), type.uses());
+            connect(type.fullName(), type.relations());
         }
     }
 
@@ -40,10 +38,11 @@ final class TypeGraph {
      * Connects a type to others. It leaves out those of another package.
      *
      * @param name the type
-     * @param others the others
+     * @param others its relations
      */
-    private void connect(String name, Collection<String> others) {
-        for (String other : others) {
+    private void connect(String name, List<Relation> others) {
+        for (Relation relation : others) {
+            String other = relation.target();
             if (links.containsKey(other)) {
                 links.get(name).add(other);
                 links.get(other).add(name);

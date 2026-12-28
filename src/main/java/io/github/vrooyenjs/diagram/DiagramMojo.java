@@ -75,6 +75,13 @@ abstract class DiagramMojo extends AbstractMojo {
     @Parameter(property = "mermaid-classes.usualMethods", defaultValue = "none")
     List<String> usualMethods = List.of("none");
 
+    /**
+     * The relations to show: {@code inheritance}, {@code realization}, {@code composition}, {@code
+     * aggregation}, {@code association}, {@code dependency}.
+     */
+    @Parameter(property = "mermaid-classes.relations", defaultValue = "all")
+    List<String> relations = List.of("all");
+
     /** Makes the goal; Maven sets its parameters. */
     DiagramMojo() {
         super();
@@ -99,7 +106,7 @@ abstract class DiagramMojo extends AbstractMojo {
             throw new MojoExecutionException("levels is " + levels + ". Use 1 or more.");
         }
         ProjectClasses classes = ClassFolder.read(classesDirectory.toPath());
-        MethodFilter filter = MethodFilter.parse(methods, usualMethods);
+        TypeFilter filter = TypeFilter.parse(methods, usualMethods, relations);
         List<JavaType> types = classes.types().stream().map(filter::apply).toList();
         SortedMap<String, List<JavaType>> packages =
                 types.stream()
