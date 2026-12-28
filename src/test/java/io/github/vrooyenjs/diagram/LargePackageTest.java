@@ -120,7 +120,7 @@ class LargePackageTest {
                             X --> Z
                         ```
 
-                        ## Types with no connection in this package
+                        ## Types without a line
 
                         - `Alone`
                         """);

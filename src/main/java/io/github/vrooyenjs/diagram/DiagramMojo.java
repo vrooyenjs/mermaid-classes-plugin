@@ -28,6 +28,10 @@ abstract class DiagramMojo extends AbstractMojo {
     /** The command that corrects the diagrams. It compiles first, because a diagram needs it. */
     static final String COMMAND = "mvn process-classes mermaid-classes:generate";
 
+    /** Each relation but the dependency, which gives a large diagram the most lines. */
+    private static final String STRUCTURE =
+            "inheritance,realization,composition,aggregation,association";
+
     /** The count of packages that needs no overview. */
     private static final int SINGLE = 1;
 
@@ -76,11 +80,15 @@ abstract class DiagramMojo extends AbstractMojo {
     List<String> usualMethods = List.of("none");
 
     /**
-     * The relations to show: {@code inheritance}, {@code realization}, {@code composition}, {@code
-     * aggregation}, {@code association}, {@code dependency}.
+     * The relations that the diagram of a package shows: {@code inheritance}, {@code realization},
+     * {@code composition}, {@code aggregation}, {@code association}, {@code dependency}.
      */
-    @Parameter(property = "mermaid-classes.relations", defaultValue = "all")
-    List<String> relations = List.of("all");
+    @Parameter(property = "mermaid-classes.relations", defaultValue = STRUCTURE)
+    List<String> relations = List.of(STRUCTURE.split(","));
+
+    /** The relations that a focused diagram shows and follows, in the same words. */
+    @Parameter(property = "mermaid-classes.focusRelations", defaultValue = "all")
+    List<String> focusRelations = List.of("all");
 
     /** Makes the goal; Maven sets its parameters. */
     DiagramMojo() {
@@ -106,8 +114,10 @@ abstract class DiagramMojo extends AbstractMojo {
             throw new MojoExecutionException("levels is " + levels + ". Use 1 or more.");
         }
         ProjectClasses classes = ClassFolder.read(classesDirectory.toPath());
-        TypeFilter filter = TypeFilter.parse(methods, usualMethods, relations);
-        List<JavaType> types = classes.types().stream().map(filter::apply).toList();
+        TypeFilter filter = TypeFilter.parse(methods, usualMethods, "relations", relations);
+        TypeFilter focusFilter =
+                TypeFilter.parse(methods, usualMethods, "focusRelations", focusRelations);
+        List<JavaType> types = classes.types();
         SortedMap<String, List<JavaType>> packages =
                 types.stream()
                         .collect(
@@ -117,8 +127,8 @@ abstract class DiagramMojo extends AbstractMojo {
         Set<String> starts = starts();
         List<DiagramFile> diagrams = new ArrayList<>();
         for (Map.Entry<String, List<JavaType>> entry : packages.entrySet()) {
-            diagrams.add(
-                    PackageDiagram.of(entry.getKey(), entry.getValue(), maxTypes, starts, graph));
+            List<JavaType> shown = entry.getValue().stream().map(filter::apply).toList();
+            diagrams.add(PackageDiagram.of(entry.getKey(), shown, maxTypes, starts, graph));
         }
         // An overview of one package says nothing.
         if (packages.size() > SINGLE) {
@@ -126,7 +136,8 @@ abstract class DiagramMojo extends AbstractMojo {
         }
         for (JavaType type : types) {
             if (starts.remove(type.fullName())) {
-                List<JavaType> all = packages.get(type.packageName());
+                List<JavaType> all =
+                        packages.get(type.packageName()).stream().map(focusFilter::apply).toList();
                 diagrams.add(FocusDiagram.of(type, all, levels, maxTypes));
             }
         }

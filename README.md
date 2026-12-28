@@ -28,11 +28,12 @@ A compiled class does not say who owns an object, so composition and aggregation
 above. A collection of a library, such as an `ImmutableList`, counts as an association. A sealed type
 has no dependency on the types that it permits, because each of them has a line to it.
 
-`relations` selects the lines to show. Without `dependency`, a diagram has fewer lines, and a large
-package splits into smaller groups:
+The diagram of a package leaves dependencies out, because they are most of the lines. A focused diagram
+shows them. `relations` selects the lines for a package, and `focusRelations` those for a focused
+diagram. Both use the names in the table in small letters, and also take `all` and `none`:
 
 ```xml
-<relations>inheritance,realization,composition,aggregation,association</relations>
+<relations>all</relations>
 ```
 
 For example, three small types give this file:
@@ -94,7 +95,7 @@ The compiler copies the value of a constant, so a constant alone is not a use.
 ### Large packages
 
 A diagram with many types is hard to read. When a package has more than `maxTypes` types, its file has
-one diagram for each group of connected types, and a list of the types with no connection.
+one diagram for each group of connected types, and a list of the types without a line.
 
 A group can still have more than `maxTypes` types. Then the build gives a warning that the diagram is
 too large, and names a class to focus on.
@@ -186,7 +187,8 @@ module look left over to the others.
 | `levels` | `mermaid-classes.levels` | `1` | How many connections to follow from each of them. |
 | `methods` | `mermaid-classes.methods` | `public` | The methods to show, by who can call them. |
 | `usualMethods` | `mermaid-classes.usualMethods` | `none` | The usual methods to show too. |
-| `relations` | `mermaid-classes.relations` | `all` | The lines to show, by the names in the table above, in small letters. |
+| `relations` | `mermaid-classes.relations` | all but `dependency` | The lines that the diagram of a package shows. |
+| `focusRelations` | `mermaid-classes.focusRelations` | `all` | The lines that a focused diagram shows and follows. |
 | `skip` | `mermaid-classes.skip` | `false` | `true` skips both goals. |
 
 ## Build from source

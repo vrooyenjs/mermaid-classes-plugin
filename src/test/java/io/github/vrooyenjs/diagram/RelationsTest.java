@@ -61,6 +61,7 @@ class RelationsTest {
         goal.classesDirectory = folder.resolve("classes").toFile();
         goal.outputDirectory = folder.resolve("docs").toFile();
         goal.methods = List.of("none");
+        goal.relations = List.of("all");
     }
 
     @Test
@@ -197,12 +198,32 @@ class RelationsTest {
     }
 
     @Test
+    void onlyAFocusedDiagramShowsDependenciesByDefault()
+            throws IOException, MojoExecutionException {
+        goal.relations = new GenerateMojo().relations;
+        goal.focus = List.of("case10.A");
+        add("class A { void m(B b) {} }", "class B implements Runnable { public void run() {} }");
+        add("class A extends B { B b; }", PLAIN, INHERITANCE, ASSOCIATION);
+
+        assertThatEachCaseHasItsLines();
+        assertThat(goal.outputDirectory.toPath().resolve("focus-case10.A.md"))
+                .content()
+                .contains("    class B\n    A ..> B\n");
+
+        goal.focusRelations = goal.relations;
+        goal.execute();
+        assertThat(goal.outputDirectory.toPath().resolve("focus-case10.A.md"))
+                .content()
+                .doesNotContain("class B");
+    }
+
+    @Test
     void refusesARelationThatIsWrong() {
-        goal.relations = List.of("friendship");
+        goal.focusRelations = List.of("friendship");
 
         assertThatThrownBy(goal::execute)
                 .hasMessage(
-                        "relations has the word \"friendship\". Use inheritance, realization,"
+                        "focusRelations has the word \"friendship\". Use inheritance, realization,"
                                 + " composition, aggregation, association, dependency, all or"
                                 + " none.");
     }

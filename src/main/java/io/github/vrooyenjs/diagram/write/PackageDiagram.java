@@ -130,7 +130,7 @@ public final class PackageDiagram {
             }
         }
         if (!alone.isEmpty()) {
-            lines.add("").add("## Types with no connection in this package").add("");
+            lines.add("").add("## Types without a line").add("");
             addNames(alone, lines);
         }
     }

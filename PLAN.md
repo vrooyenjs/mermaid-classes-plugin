@@ -22,7 +22,8 @@ Each part below is one commit. It builds and passes every gate on its own.
 5. [x] **Methods.** A type shows its public methods, without the usual ones such as getters and
    `toString`. `methods` selects other visibilities, and `usualMethods` shows the usual ones.
    [x] **Relationships.** A diagram shows inheritance, realization, composition, aggregation,
-   association and dependency, each with its own arrow. `relations` selects them.
+   association and dependency, each with its own arrow. Only a focused diagram shows dependencies by
+   default. `relations` and `focusRelations` change this.
 
 ## Before version 1.0.0
 

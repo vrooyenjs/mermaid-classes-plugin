@@ -40,11 +40,13 @@ record TypeFilter(
      *
      * @param methods the words of the setting {@code methods}
      * @param usualMethods the words of the setting {@code usualMethods}
-     * @param relations the words of the setting {@code relations}
+     * @param setting the name of the setting with the relations
+     * @param relations its words
      * @return the filter
      * @throws MojoExecutionException if a word is wrong
      */
-    static TypeFilter parse(List<String> methods, List<String> usualMethods, List<String> relations)
+    static TypeFilter parse(
+            List<String> methods, List<String> usualMethods, String setting, List<String> relations)
             throws MojoExecutionException {
         Set<Visibility> visibilities =
                 parse("methods", methods, EnumSet.allOf(Visibility.class), Visibility.class);
@@ -56,11 +58,7 @@ record TypeFilter(
                         MethodRole.class);
         roles.add(MethodRole.OWN);
         Set<RelationKind> kinds =
-                parse(
-                        "relations",
-                        relations,
-                        EnumSet.allOf(RelationKind.class),
-                        RelationKind.class);
+                parse(setting, relations, EnumSet.allOf(RelationKind.class), RelationKind.class);
         return new TypeFilter(visibilities, roles, kinds);
     }
 
