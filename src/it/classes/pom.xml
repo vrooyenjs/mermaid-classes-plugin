@@ -22,6 +22,10 @@
         <artifactId>@project.artifactId@</artifactId>
         <version>@project.version@</version>
         <configuration>
+          <includes>
+            <include>shop</include>
+            <include>shop.internal</include>
+          </includes>
           <excludes>
             <exclude>shop.internal</exclude>
             <exclude>*Exception</exclude>

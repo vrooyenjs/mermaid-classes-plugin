@@ -14,8 +14,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Covers the types to leave out, on three packages. */
-class ExcludesTest {
+/** Covers the types to show and to leave out, on three packages. */
+class SelectionTest {
 
     /** The file of the main package. */
     private static final String SHOP = "shop.md";
@@ -28,6 +28,9 @@ class ExcludesTest {
 
     /** The file with all packages. */
     private static final String OVERVIEW = "package-overview.md";
+
+    /** The line of a type that most cases keep. */
+    private static final String ORDER = "class Order";
 
     @TempDir private Path folder;
 
@@ -56,6 +59,7 @@ class ExcludesTest {
     @Test
     void leavesOutNothingByDefault() throws MojoExecutionException {
         for (List<String> none : Arrays.asList(null, Arrays.asList(null, " "))) {
+            goal.includes = none;
             goal.excludes = none;
 
             goal.execute();
@@ -79,7 +83,7 @@ class ExcludesTest {
     void leavesOutATypeWithTheTypesInsideIt() throws IOException, MojoExecutionException {
         goal.excludes = List.of("shop.Shape");
         goal.execute();
-        assertThat(read(SHOP)).contains("class Order").doesNotContain("Shape");
+        assertThat(read(SHOP)).contains(ORDER).doesNotContain("Shape");
 
         goal.excludes = List.of("shop.Shape.Circle");
         goal.execute();
@@ -93,7 +97,7 @@ class ExcludesTest {
 
         goal.execute();
 
-        assertThat(read(SHOP)).contains("class Order").doesNotContain("ShopError", "bank.card");
+        assertThat(read(SHOP)).contains(ORDER).doesNotContain("ShopError", "bank.card");
         // Now p2 is the bank and p3 is the card.
         assertThat(read(OVERVIEW)).contains("p1 --> p2").doesNotContain("--> p3");
     }
@@ -142,6 +146,57 @@ class ExcludesTest {
         assertThatThrownBy(check::execute)
                 .isInstanceOf(MojoFailureException.class)
                 .hasMessageContaining("no classes to draw");
+    }
+
+    @Test
+    void showsOnlyThePackagesThatAreIncluded() throws IOException, MojoExecutionException {
+        goal.includes = List.of("shop", " shop.bank ");
+
+        goal.execute();
+
+        assertThat(goal.outputDirectory.list()).containsExactlyInAnyOrder(SHOP, BANK, OVERVIEW);
+        assertThat(read(SHOP)).contains(ORDER, "class Shape.Circle");
+        assertThat(read(OVERVIEW)).contains("p1 --> p2").doesNotContain("card");
+    }
+
+    @Test
+    void aStarIncludesThePackagesBelowToo() throws MojoExecutionException {
+        goal.includes = List.of("shop.bank.*");
+
+        goal.execute();
+
+        assertThat(goal.outputDirectory.list()).containsExactlyInAnyOrder(BANK, CARD, OVERVIEW);
+    }
+
+    @Test
+    void includesATypeWithTheTypesInsideIt() throws IOException, MojoExecutionException {
+        goal.includes = List.of("shop.Shape");
+
+        goal.execute();
+
+        assertThat(goal.outputDirectory.list()).containsExactly(SHOP);
+        assertThat(read(SHOP)).contains("Shape <|.. Shape.Circle").doesNotContain("Order");
+    }
+
+    @Test
+    void anExcludeIsStrongerThanAnInclude() throws IOException, MojoExecutionException {
+        goal.includes = List.of("shop", "shop.bank.*");
+        goal.excludes = List.of("shop.bank.card", "*Error");
+
+        goal.execute();
+
+        assertThat(goal.outputDirectory.list()).containsExactlyInAnyOrder(SHOP, BANK, OVERVIEW);
+        assertThat(read(SHOP)).contains(ORDER).doesNotContain("ShopError");
+    }
+
+    @Test
+    void keepsTheDiagramsWhenNoTypeIsIncluded() throws MojoExecutionException {
+        goal.execute();
+        goal.includes = List.of("shpo");
+
+        goal.execute();
+
+        assertThat(goal.outputDirectory.list()).hasSize(4);
     }
 
     /** Reads a file that the goal made. */

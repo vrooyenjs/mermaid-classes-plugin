@@ -26,7 +26,8 @@ Each part below is one commit. It builds and passes every gate on its own.
    default. `relations` and `focusRelations` change this.
 6. [x] **Nested types.** A diagram shows the variants inside a sealed type, because they say what it can
    be. Any other nested type counts as the type around it. `nestedTypes` changes this.
-7. [x] **Filters.** `excludes` has patterns for the packages and types to leave out.
+7. [x] **Filters.** `includes` has patterns for the only packages and types to show, and `excludes` for
+   those to leave out.
 8. [x] **Names that Mermaid refuses.** A type with an unusual name, such as `note` or `_a_`, gets a number
    and its name as a label. Each reserved word was drawn with the latest Mermaid.
 

@@ -98,26 +98,38 @@ classDiagram
 Any other nested type counts as the type around it. `nestedTypes` changes this: `all` shows each nested
 type that has a name and is not inside a method, and `none` shows no nested type.
 
-### Types to leave out
+### Select packages and types
 
-`excludes` names the types that no diagram shows. A `*` stands for any characters, also dots:
+`includes` names the only packages and types to show, and `excludes` those to leave out. Without
+`includes`, the diagrams show all. A type in both is left out. A `*` stands for any characters, also
+dots:
 
 ```xml
+<includes>
+  <include>shop.cart</include>
+  <include>shop.bank.*</include>
+</includes>
 <excludes>
-  <exclude>shop.internal</exclude>
-  <exclude>shop.generated.*</exclude>
   <exclude>*Exception</exclude>
 </excludes>
 ```
 
-| Pattern | Leaves out |
-|---------|------------|
-| `shop.internal` | The types of this package. |
-| `shop.generated.*` | The types of this package, and of each package below it. |
+| Pattern | Selects |
+|---------|---------|
+| `shop.cart` | The types of this package. |
+| `shop.bank.*` | The types of this package, and of each package below it. |
 | `*Exception` | Each type whose name ends like this. |
 | `shop.Order` | This type, and the types inside it. |
 
-The overview then leaves out a package with no other types, and each arrow that only these types give.
+Both use full names. A type that is left out also gives no arrow, and the overview leaves out a package
+without types.
+
+To draw only some packages once, use the command line. Give another folder, because `generate` deletes
+the files of the other packages:
+
+```
+mvn process-classes mermaid-classes:generate "-Dmermaid-classes.includes=shop.cart,shop.bank.*" "-Dmermaid-classes.outputDirectory=target/diagrams"
+```
 
 ### All packages
 
@@ -231,7 +243,8 @@ module look left over to the others.
 | `relations` | `mermaid-classes.relations` | all but `dependency` | The lines that the diagram of a package shows. |
 | `focusRelations` | `mermaid-classes.focusRelations` | `all` | The lines that a focused diagram shows and follows. |
 | `nestedTypes` | `mermaid-classes.nestedTypes` | `variants` | The nested types to show: `variants` of a sealed type, `all` or `none`. |
-| `excludes` | `mermaid-classes.excludes` | none | The types and packages to leave out. |
+| `includes` | `mermaid-classes.includes` | all | The only packages and types to show. |
+| `excludes` | `mermaid-classes.excludes` | none | The packages and types to leave out. |
 | `skip` | `mermaid-classes.skip` | `false` | `true` skips both goals. |
 
 ## Build from source

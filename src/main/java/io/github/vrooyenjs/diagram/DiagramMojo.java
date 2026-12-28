@@ -100,9 +100,13 @@ abstract class DiagramMojo extends AbstractMojo {
     String nestedTypes = "variants";
 
     /**
-     * The types and packages to leave out, with their full names. A {@code *} stands for any
-     * characters: for example {@code shop.internal.*} or {@code *Exception}.
+     * The only types and packages to show, with their full names; empty for all. A {@code *} stands
+     * for any characters: for example {@code shop.cart} or {@code shop.bank.*}.
      */
+    @Parameter(property = "mermaid-classes.includes")
+    List<String> includes;
+
+    /** The types and packages to leave out, in the same form. It is stronger than the includes. */
     @Parameter(property = "mermaid-classes.excludes")
     List<String> excludes;
 
@@ -131,9 +135,7 @@ abstract class DiagramMojo extends AbstractMojo {
         }
         ProjectClasses classes =
                 ClassFolder.read(
-                        classesDirectory.toPath(),
-                        nested(),
-                        new TypePatterns(excludes == null ? List.of() : excludes));
+                        classesDirectory.toPath(), nested(), new TypePatterns(includes, excludes));
         TypeFilter filter = TypeFilter.parse(methods, usualMethods, "relations", relations);
         TypeFilter focusFilter =
                 TypeFilter.parse(methods, usualMethods, "focusRelations", focusRelations);
