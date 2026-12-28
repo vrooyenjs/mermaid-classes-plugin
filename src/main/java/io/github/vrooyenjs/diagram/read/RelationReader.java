@@ -35,6 +35,9 @@ final class RelationReader {
     /** The class of Java that holds one object or none. */
     private static final String OPTIONAL = "java.util.Optional";
 
+    /** The types that a diagram shows. */
+    private final TypeHomes homes;
+
     /** The class itself. */
     private final ClassDesc self;
 
@@ -48,8 +51,10 @@ final class RelationReader {
      * Makes a reader for one class.
      *
      * @param model the class
+     * @param homes the types that a diagram shows
      */
-    private RelationReader(ClassModel model) {
+    private RelationReader(ClassModel model, TypeHomes homes) {
+        this.homes = homes;
         self = model.thisClass().asSymbol();
         made = madeFields(model);
     }
@@ -58,31 +63,34 @@ final class RelationReader {
      * Reads the relations. A type can be a parent and also the type of a field.
      *
      * @param model the class
-     * @param isInterface true for an interface
+     * @param homes the types that a diagram shows
      * @param names the types that the code of the class names
      * @return the relations, the strongest first, and then in the order of the names
      */
-    static List<Relation> read(ClassModel model, boolean isInterface, Set<String> names) {
-        RelationReader reader = new RelationReader(model);
+    static List<Relation> read(ClassModel model, TypeHomes homes, Set<String> names) {
+        RelationReader reader = new RelationReader(model, homes);
         List<Relation> relations = new ArrayList<>();
         model.superclass()
                 .ifPresent(parent ->
-                        relations.add(parent(parent.asSymbol(), RelationKind.INHERITANCE)));
+                        reader.addParent(parent.asSymbol(), RelationKind.INHERITANCE, relations));
         RelationKind toInterface =
-                isInterface ? RelationKind.INHERITANCE : RelationKind.REALIZATION;
-        model.interfaces().forEach(type -> relations.add(parent(type.asSymbol(), toInterface)));
+                model.flags().has(AccessFlag.INTERFACE)
+                        ? RelationKind.INHERITANCE
+                        : RelationKind.REALIZATION;
+        model.interfaces()
+                .forEach(type -> reader.addParent(type.asSymbol(), toInterface, relations));
         model.fields().forEach(reader::addField);
         relations.addAll(reader.fields.values());
 
         Set<String> known = new HashSet<>();
-        known.add(TypeNames.nameOf(reader.self));
+        known.add(homes.of(reader.self));
         relations.forEach(relation -> known.add(relation.target()));
         // A sealed type names its children, and each child already has a line to it.
         model.findAttribute(Attributes.permittedSubclasses())
                 .ifPresent(attribute ->
                         attribute
                                 .permittedSubclasses()
-                                .forEach(child -> known.add(TypeNames.nameOf(child.asSymbol()))));
+                                .forEach(child -> known.add(homes.of(child.asSymbol()))));
         for (String name : names) {
             if (!known.contains(name)) {
                 relations.add(new Relation(name, RelationKind.DEPENDENCY, ""));
@@ -93,14 +101,17 @@ final class RelationReader {
     }
 
     /**
-     * Makes the relation to a parent.
+     * Adds the relation to a parent. A nested parent that no diagram shows is not a parent: its
+     * place is taken by the type around it, which the class does not extend.
      *
      * @param type the parent
      * @param kind how the class is connected to it
-     * @return the relation
+     * @param relations gets the relation
      */
-    private static Relation parent(ClassDesc type, RelationKind kind) {
-        return new Relation(TypeNames.nameOf(type), kind, "");
+    private void addParent(ClassDesc type, RelationKind kind, List<Relation> relations) {
+        if (homes.shows(type)) {
+            relations.add(new Relation(homes.of(type), kind, ""));
+        }
     }
 
     /**
@@ -138,6 +149,10 @@ final class RelationReader {
      * @param field the field
      */
     private void addField(FieldModel field) {
+        if (field.flags().has(AccessFlag.SYNTHETIC)) {
+            // The compiler gives an inner class a field for the object around it.
+            return;
+        }
         Signature type =
                 field.findAttribute(Attributes.signature())
                         .map(attribute -> attribute.asTypeSignature())
@@ -184,8 +199,8 @@ final class RelationReader {
      * @param kind the relation if the field holds one
      */
     private void add(ClassDesc type, String count, boolean isStatic, RelationKind kind) {
-        String name = TypeNames.nameOf(type);
-        boolean ownName = name.equals(TypeNames.nameOf(self));
+        String name = homes.of(type);
+        boolean ownName = name.equals(homes.of(self));
         if (ownName && (isStatic || !type.equals(self))) {
             return;
         }
@@ -210,7 +225,7 @@ final class RelationReader {
      * @return the count
      */
     private static String countIn(ClassDesc type, String outside) {
-        String name = TypeNames.binaryNameOf(type);
+        String name = TypeHomes.binaryNameOf(type);
         if (!name.startsWith("java.")) {
             return outside;
         }

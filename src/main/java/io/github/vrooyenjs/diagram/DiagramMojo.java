@@ -2,6 +2,7 @@ package io.github.vrooyenjs.diagram;
 
 import io.github.vrooyenjs.diagram.read.ClassFolder;
 import io.github.vrooyenjs.diagram.read.JavaType;
+import io.github.vrooyenjs.diagram.read.NestedTypes;
 import io.github.vrooyenjs.diagram.read.ProjectClasses;
 import io.github.vrooyenjs.diagram.write.DiagramFile;
 import io.github.vrooyenjs.diagram.write.FocusDiagram;
@@ -90,6 +91,13 @@ abstract class DiagramMojo extends AbstractMojo {
     @Parameter(property = "mermaid-classes.focusRelations", defaultValue = "all")
     List<String> focusRelations = List.of("all");
 
+    /**
+     * The nested types to show: {@code variants} for those of a sealed type, {@code all} or {@code
+     * none}.
+     */
+    @Parameter(property = "mermaid-classes.nestedTypes", defaultValue = "variants")
+    String nestedTypes = "variants";
+
     /** Makes the goal; Maven sets its parameters. */
     DiagramMojo() {
         super();
@@ -113,7 +121,7 @@ abstract class DiagramMojo extends AbstractMojo {
         if (levels <= 0) {
             throw new MojoExecutionException("levels is " + levels + ". Use 1 or more.");
         }
-        ProjectClasses classes = ClassFolder.read(classesDirectory.toPath());
+        ProjectClasses classes = ClassFolder.read(classesDirectory.toPath(), nested());
         TypeFilter filter = TypeFilter.parse(methods, usualMethods, "relations", relations);
         TypeFilter focusFilter =
                 TypeFilter.parse(methods, usualMethods, "focusRelations", focusRelations);
@@ -147,7 +155,7 @@ abstract class DiagramMojo extends AbstractMojo {
                 getLog().warn(
                                 "No class "
                                         + name
-                                        + " to focus on. Give a top-level class with its package.");
+                                        + " to focus on. Give a class that the diagrams show, with its package.");
             }
         }
         SortedMap<String, String> files = new TreeMap<>();
@@ -156,6 +164,22 @@ abstract class DiagramMojo extends AbstractMojo {
             files.put(diagram.name(), diagram.text());
         }
         return files;
+    }
+
+    /**
+     * Reads the setting for nested types.
+     *
+     * @return the value
+     * @throws MojoExecutionException if the word is wrong
+     */
+    private NestedTypes nested() throws MojoExecutionException {
+        for (NestedTypes value : NestedTypes.values()) {
+            if (value.name().equalsIgnoreCase(nestedTypes.strip())) {
+                return value;
+            }
+        }
+        throw new MojoExecutionException(
+                "nestedTypes has the word \"" + nestedTypes + "\". Use none, variants or all.");
     }
 
     /**

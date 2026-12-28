@@ -216,7 +216,7 @@ class LargePackageTest {
         assertThat(goal.outputDirectory.list()).containsExactlyInAnyOrder(SHOP, FOCUS_B);
         assertThat(warnings)
                 .containsExactly(
-                        "No class B to focus on. Give a top-level class with its package.");
+                        "No class B to focus on. Give a class that the diagrams show, with its package.");
     }
 
     @Test

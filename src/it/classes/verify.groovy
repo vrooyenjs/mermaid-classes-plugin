@@ -11,8 +11,10 @@ assert diagram == '''<!-- Made by mermaid-classes-maven-plugin. Do not edit this
 classDiagram
     class Book
     class Item <<Interface>>
+    class Item.Pen <<Record>>
     class Order <<Record>>
     Item <|.. Book
+    Item <|.. Item.Pen
     Order o-- "*" Item
 ```
 '''

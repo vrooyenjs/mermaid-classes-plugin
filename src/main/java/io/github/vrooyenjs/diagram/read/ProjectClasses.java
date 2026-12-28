@@ -7,7 +7,7 @@ import java.util.Set;
 /**
  * The classes of a project.
  *
- * @param types the top-level types, in the order of their names
+ * @param types the types to show, in the order of their names
  * @param packageUses the packages that the code of each package names, also those of a library
  */
 public record ProjectClasses(List<JavaType> types, Map<String, Set<String>> packageUses) {

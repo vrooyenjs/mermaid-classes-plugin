@@ -3,12 +3,14 @@ package io.github.vrooyenjs.diagram.read;
 import java.io.IOException;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassModel;
+import java.lang.constant.ClassDesc;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -24,13 +26,14 @@ public final class ClassFolder {
     private ClassFolder() {}
 
     /**
-     * Reads the top-level types, and the packages that all classes name.
+     * Reads the types, and the packages that all classes name.
      *
      * @param folder the folder
+     * @param nested which nested types to give
      * @return the classes; empty if there is no folder
      * @throws IOException if a file cannot be read, or is not a class file
      */
-    public static ProjectClasses read(Path folder) throws IOException {
+    public static ProjectClasses read(Path folder, NestedTypes nested) throws IOException {
         if (!Files.isDirectory(folder)) {
             return new ProjectClasses(List.of(), Map.of());
         }
@@ -38,37 +41,43 @@ public final class ClassFolder {
         try (Stream<Path> all = Files.walk(folder)) {
             files = all.filter(ClassFolder::isClass).toList();
         }
-        Map<Path, ClassModel> topLevel = new HashMap<>();
-        Map<String, Set<String>> names = new HashMap<>();
+        Map<Path, ClassModel> models = new LinkedHashMap<>();
+        Map<Path, Set<ClassDesc>> named = new HashMap<>();
         for (Path file : files) {
             try {
                 ClassModel model = ClassFile.of().parse(Files.readAllBytes(file));
-                String home = TypeNames.nameOf(model.thisClass().asSymbol());
-                names.computeIfAbsent(home, name -> new HashSet<>()).addAll(TypeNames.of(model));
-                if (isTopLevel(file)) {
-                    topLevel.put(file, model);
-                }
+                models.put(file, model);
+                named.put(file, TypeNames.of(model));
             } catch (IllegalArgumentException e) {
                 throw unreadable(file, e);
             }
         }
+        TypeHomes homes = new TypeHomes(models.values(), nested);
+        Map<String, Set<String>> names = new HashMap<>();
+        Map<String, Set<String>> packageUses = new HashMap<>();
+        models.forEach((file, model) -> {
+            ClassDesc self = model.thisClass().asSymbol();
+            Set<String> types = names.computeIfAbsent(homes.of(self), name -> new HashSet<>());
+            Set<String> packages =
+                    packageUses.computeIfAbsent(self.packageName(), name -> new HashSet<>());
+            for (ClassDesc type : named.get(file)) {
+                types.add(homes.of(type));
+                packages.add(type.packageName());
+            }
+        });
         List<JavaType> types = new ArrayList<>();
-        for (Map.Entry<Path, ClassModel> entry : topLevel.entrySet()) {
-            try {
-                ClassModel model = entry.getValue();
-                String home = TypeNames.nameOf(model.thisClass().asSymbol());
-                types.add(ClassReader.read(model, names.get(home)));
-            } catch (IllegalArgumentException e) {
-                throw unreadable(entry.getKey(), e);
+        for (Map.Entry<Path, ClassModel> entry : models.entrySet()) {
+            ClassDesc self = entry.getValue().thisClass().asSymbol();
+            if (homes.shows(self)) {
+                try {
+                    types.add(ClassReader.read(entry.getValue(), homes, names.get(homes.of(self))));
+                } catch (IllegalArgumentException e) {
+                    throw unreadable(entry.getKey(), e);
+                }
             }
         }
         types.sort(Comparator.comparing(JavaType::fullName));
-        Map<String, Set<String>> uses = new HashMap<>();
-        names.forEach((home, others) -> {
-            Set<String> packages = uses.computeIfAbsent(packageOf(home), name -> new HashSet<>());
-            others.forEach(other -> packages.add(packageOf(other)));
-        });
-        return new ProjectClasses(types, uses);
+        return new ProjectClasses(types, packageUses);
     }
 
     /**
@@ -83,17 +92,6 @@ public final class ClassFolder {
     }
 
     /**
-     * The package of a type.
-     *
-     * @param fullName the type
-     * @return the package; empty for the package with no name
-     */
-    private static String packageOf(String fullName) {
-        int dot = fullName.lastIndexOf('.');
-        return dot < 0 ? "" : fullName.substring(0, dot);
-    }
-
-    /**
      * Whether a file has a class.
      *
      * @param file the file
@@ -102,15 +100,5 @@ public final class ClassFolder {
     private static boolean isClass(Path file) {
         String name = String.valueOf(file.getFileName());
         return name.endsWith(CLASS_FILE) && name.indexOf('-') < 0;
-    }
-
-    /**
-     * Whether a class file has a top-level type. A nested class has a {@code $} in its name.
-     *
-     * @param file the file
-     * @return false for a nested class
-     */
-    private static boolean isTopLevel(Path file) {
-        return String.valueOf(file.getFileName()).indexOf('$', 1) < 0;
     }
 }

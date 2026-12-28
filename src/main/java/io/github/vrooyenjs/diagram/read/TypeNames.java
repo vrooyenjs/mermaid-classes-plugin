@@ -5,20 +5,27 @@ import java.lang.classfile.AttributedElement;
 import java.lang.classfile.Attributes;
 import java.lang.classfile.ClassModel;
 import java.lang.classfile.ClassSignature;
+import java.lang.classfile.CodeElement;
 import java.lang.classfile.FieldModel;
 import java.lang.classfile.MethodModel;
 import java.lang.classfile.MethodSignature;
 import java.lang.classfile.Signature;
 import java.lang.classfile.constantpool.ClassEntry;
+import java.lang.classfile.constantpool.MemberRefEntry;
 import java.lang.classfile.constantpool.MethodTypeEntry;
 import java.lang.classfile.constantpool.NameAndTypeEntry;
 import java.lang.classfile.constantpool.PoolEntry;
+import java.lang.classfile.instruction.ConstantInstruction;
+import java.lang.classfile.instruction.ExceptionCatch;
+import java.lang.classfile.instruction.NewReferenceArrayInstruction;
+import java.lang.classfile.instruction.TypeCheckInstruction;
 import java.lang.constant.ClassDesc;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /** Finds the types that one compiled class names, also in the code of its methods. */
 final class TypeNames {
@@ -26,8 +33,8 @@ final class TypeNames {
     /** A class in a descriptor, such as {@code (Lshop/Order;I)V}. */
     private static final Pattern IN_DESCRIPTOR = Pattern.compile("L[^;]+;");
 
-    /** The names found so far. */
-    private final Set<String> found = new HashSet<>();
+    /** The classes found so far. */
+    private final Set<ClassDesc> found = new HashSet<>();
 
     /** Makes an empty set of names. */
     private TypeNames() {}
@@ -36,13 +43,19 @@ final class TypeNames {
      * Finds the types.
      *
      * @param model the class
-     * @return the full names, also its own; a nested type gives the type around it
+     * @return the classes; can also have the class itself
      */
-    static Set<String> of(ClassModel model) {
+    static Set<ClassDesc> of(ClassModel model) {
         TypeNames names = new TypeNames();
+        Set<ClassEntry> listed = listedClasses(model);
         for (PoolEntry entry : model.constantPool()) {
             switch (entry) {
-                case ClassEntry type -> names.addDescriptor(type.asSymbol().descriptorString());
+                case ClassEntry type -> {
+                    if (!listed.contains(type) && !isTogether(type, model)) {
+                        names.addType(type.asSymbol());
+                    }
+                }
+                case MemberRefEntry member -> names.addType(member.owner().asSymbol());
                 case NameAndTypeEntry member -> names.addDescriptor(member.type().stringValue());
                 case MethodTypeEntry type -> names.addDescriptor(type.descriptor().stringValue());
                 default -> {
@@ -52,6 +65,8 @@ final class TypeNames {
         }
         model.findAttribute(Attributes.signature())
                 .ifPresent(attribute -> names.addClass(attribute.asClassSignature()));
+        model.superclass().ifPresent(type -> names.addType(type.asSymbol()));
+        model.interfaces().forEach(type -> names.addType(type.asSymbol()));
         names.addAnnotations(model);
         for (FieldModel field : model.fields()) {
             names.addDescriptor(field.fieldType().stringValue());
@@ -64,31 +79,66 @@ final class TypeNames {
             method.findAttribute(Attributes.signature())
                     .ifPresent(attribute -> names.addMethod(attribute.asMethodSignature()));
             names.addAnnotations(method);
+            method.findAttribute(Attributes.exceptions())
+                    .ifPresent(attribute ->
+                            attribute.exceptions().forEach(type -> names.addType(type.asSymbol())));
+            method.code().ifPresent(code -> code.forEach(names::addCode));
         }
         return Set.copyOf(names.found);
     }
 
     /**
-     * The name of a class. A nested class gives the name of the class around it.
+     * Finds the classes that a class file lists only because a class inside them is used.
      *
-     * @param type the class
-     * @return the name, with its package
+     * @param model the class
+     * @return the classes around each nested class; the code can still use one itself
      */
-    static String nameOf(ClassDesc type) {
-        String name = binaryNameOf(type);
-        int nested = name.indexOf('$', name.lastIndexOf('.') + 2);
-        return nested < 0 ? name : name.substring(0, nested);
+    private static Set<ClassEntry> listedClasses(ClassModel model) {
+        return model.findAttribute(Attributes.innerClasses()).stream()
+                .flatMap(attribute -> attribute.classes().stream())
+                .flatMap(info -> info.outerClass().stream())
+                .collect(Collectors.toSet());
     }
 
     /**
-     * The name of a class as the class loader knows it.
+     * Whether a class is in the same top-level class. A class file lists those also without a use.
      *
-     * @param type the class
-     * @return for example {@code java.util.Map$Entry}
+     * @param type the class, or an array
+     * @param model the class that names it
+     * @return false also for an array
      */
-    static String binaryNameOf(ClassDesc type) {
-        String descriptor = type.descriptorString();
-        return descriptor.substring(1, descriptor.length() - 1).replace('/', '.');
+    private static boolean isTogether(ClassEntry type, ClassModel model) {
+        ClassDesc named = type.asSymbol();
+        return !named.isArray() && TypeHomes.areTogether(named, model.thisClass().asSymbol());
+    }
+
+    /**
+     * Adds a type that a line of code names itself, for example in a cast.
+     *
+     * @param element the line of code
+     */
+    private void addCode(CodeElement element) {
+        switch (element) {
+            case TypeCheckInstruction check -> addType(check.type().asSymbol());
+            case NewReferenceArrayInstruction array -> addType(array.componentType().asSymbol());
+            case ExceptionCatch handler ->
+                    handler.catchType().ifPresent(type -> addType(type.asSymbol()));
+            case ConstantInstruction constant
+                    when constant.constantValue() instanceof ClassDesc type ->
+                    addType(type);
+            default -> {
+                // Any other code names its types in the constants of the class.
+            }
+        }
+    }
+
+    /**
+     * Adds a type.
+     *
+     * @param type a class, an array or a number
+     */
+    private void addType(ClassDesc type) {
+        addDescriptor(type.descriptorString());
     }
 
     /**
@@ -133,7 +183,7 @@ final class TypeNames {
         switch (type) {
             case Signature.ArrayTypeSig array -> add(array.componentSignature());
             case Signature.ClassTypeSig named -> {
-                found.add(nameOf(named.classDesc()));
+                found.add(named.classDesc());
                 for (Signature.TypeArg argument : named.typeArgs()) {
                     if (argument instanceof Signature.TypeArg.Bounded bounded) {
                         add(bounded.boundType());
@@ -177,7 +227,7 @@ final class TypeNames {
     private void addDescriptor(String text) {
         Matcher matcher = IN_DESCRIPTOR.matcher(text);
         while (matcher.find()) {
-            found.add(nameOf(ClassDesc.ofDescriptor(matcher.group())));
+            found.add(ClassDesc.ofDescriptor(matcher.group()));
         }
     }
 }

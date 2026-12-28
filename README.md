@@ -9,7 +9,7 @@ fails the build when a file is out of date.
 
 ## What a diagram shows
 
-Each top-level type of the package, with its kind: class, abstract class, interface, annotation, enum
+Each type of the package, with its kind: class, abstract class, interface, annotation, enum
 or record. And how the types of the package are connected:
 
 | Line | Relationship | When |
@@ -80,6 +80,23 @@ the constructors:
   <usualMethods>constructors</usualMethods>
 </configuration>
 ```
+
+### Nested types
+
+A sealed type often has its variants inside it. They say what the type can be, so the diagram shows
+them, with the name of the type around them:
+
+```mermaid
+classDiagram
+    class Shape <<Interface>>
+    class Shape.Circle <<Record>>
+    class Shape.Square <<Record>>
+    Shape <|.. Shape.Circle
+    Shape <|.. Shape.Square
+```
+
+Any other nested type counts as the type around it. `nestedTypes` changes this: `all` shows each nested
+type that has a name and is not inside a method, and `none` shows no nested type.
 
 ### All packages
 
@@ -189,6 +206,7 @@ module look left over to the others.
 | `usualMethods` | `mermaid-classes.usualMethods` | `none` | The usual methods to show too. |
 | `relations` | `mermaid-classes.relations` | all but `dependency` | The lines that the diagram of a package shows. |
 | `focusRelations` | `mermaid-classes.focusRelations` | `all` | The lines that a focused diagram shows and follows. |
+| `nestedTypes` | `mermaid-classes.nestedTypes` | `variants` | The nested types to show: `variants` of a sealed type, `all` or `none`. |
 | `skip` | `mermaid-classes.skip` | `false` | `true` skips both goals. |
 
 ## Build from source
