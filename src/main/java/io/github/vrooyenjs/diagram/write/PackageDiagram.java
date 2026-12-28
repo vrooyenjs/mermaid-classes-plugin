@@ -36,7 +36,7 @@ public final class PackageDiagram {
         String file = fileOf(packageName);
         List<String> warnings = new ArrayList<>();
         StringJoiner lines = new StringJoiner("\n", "", "\n");
-        lines.add(MARK).add("").add("# Package " + titleOf(packageName)).add("");
+        lines.add(MARK).add("").add("# Package " + Names.markdown(titleOf(packageName))).add("");
         if (isTooLarge(types, maxTypes)) {
             addGroups(file, types, maxTypes, focus, lines, warnings);
         } else {
@@ -108,7 +108,7 @@ public final class PackageDiagram {
                 continue;
             }
             JavaType centre = graph.centre(group);
-            lines.add("").add("## Around " + centre.name()).add("");
+            lines.add("").add("## Around " + Names.markdown(centre.name())).add("");
             List<JavaType> starts =
                     group.stream().filter(type -> focus.contains(type.fullName())).toList();
             if (!isTooLarge(group, maxTypes)) {
@@ -147,7 +147,8 @@ public final class PackageDiagram {
                 "This part is too large for one diagram. These diagrams show the types near one:");
         lines.add("");
         for (JavaType start : starts) {
-            lines.add("- [" + start.name() + "](" + FocusDiagram.fileOf(start) + ")");
+            lines.add(
+                    "- [" + Names.markdown(start.name()) + "](" + FocusDiagram.fileOf(start) + ")");
         }
         lines.add("").add("It has " + group.size() + " types:").add("");
         addNames(group, lines);

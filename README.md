@@ -163,6 +163,9 @@ mvn process-classes mermaid-classes:generate "-Dmermaid-classes.focus=shop.Order
 
 Put the settings in the POM to keep the file. The next `generate` without them deletes it.
 
+A type with an unusual name, such as `note` or `_a_`, has a number in the text of the diagram. The
+picture shows its real name.
+
 The plugin reads the compiled classes and never runs them. The same classes always give the same text.
 
 ## Use

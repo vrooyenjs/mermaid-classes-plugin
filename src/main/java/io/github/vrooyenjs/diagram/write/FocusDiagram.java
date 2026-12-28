@@ -23,7 +23,10 @@ public final class FocusDiagram {
         List<JavaType> near = new TypeGraph(types).near(start.fullName(), levels);
         String file = fileOf(start);
         StringJoiner lines = new StringJoiner("\n", "", "\n");
-        lines.add(PackageDiagram.MARK).add("").add("# Around " + start.fullName()).add("");
+        lines.add(PackageDiagram.MARK)
+                .add("")
+                .add("# Around " + Names.markdown(start.fullName()))
+                .add("");
         lines.add("Levels from this type: " + levels + ".").add("");
         ClassDiagram.add(near, lines);
         List<String> warnings =

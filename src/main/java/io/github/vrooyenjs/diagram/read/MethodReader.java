@@ -36,6 +36,9 @@ final class MethodReader {
     /** The kind of the class. */
     private final TypeKind kind;
 
+    /** The types that a diagram shows. */
+    private final TypeHomes homes;
+
     /** The names of the fields that belong to an object. */
     private final Set<String> fields = new HashSet<>();
 
@@ -45,8 +48,10 @@ final class MethodReader {
      * @param model the class
      * @param type its name, without its package
      * @param kind its kind
+     * @param homes the types that a diagram shows
      */
-    private MethodReader(ClassModel model, String type, TypeKind kind) {
+    private MethodReader(ClassModel model, String type, TypeKind kind, TypeHomes homes) {
+        this.homes = homes;
         this.type = type;
         this.kind = kind;
         for (FieldModel field : model.fields()) {
@@ -62,10 +67,11 @@ final class MethodReader {
      * @param model the class
      * @param type its name, without its package
      * @param kind its kind
+     * @param homes the types that a diagram shows
      * @return the constructors, and then the methods in the order of their names
      */
-    static List<JavaMethod> read(ClassModel model, String type, TypeKind kind) {
-        MethodReader reader = new MethodReader(model, type, kind);
+    static List<JavaMethod> read(ClassModel model, String type, TypeKind kind, TypeHomes homes) {
+        MethodReader reader = new MethodReader(model, type, kind, homes);
         List<JavaMethod> methods = new ArrayList<>();
         for (MethodModel method : model.methods()) {
             boolean hidden =
@@ -95,7 +101,7 @@ final class MethodReader {
                 method.findAttribute(Attributes.signature())
                         .map(attribute -> attribute.asMethodSignature())
                         .orElseGet(() -> MethodSignature.of(method.methodTypeSymbol()));
-        List<String> parameters = signature.arguments().stream().map(MethodReader::nameOf).toList();
+        List<String> parameters = signature.arguments().stream().map(this::nameOf).toList();
         String result = nameOf(signature.result());
         boolean constructor = method.methodName().equalsString(ConstantDescs.INIT_NAME);
         String name = constructor ? type : method.methodName().stringValue();
@@ -180,22 +186,36 @@ final class MethodReader {
      * @param signature the type
      * @return for example {@code Map<String, Order[]>}
      */
-    private static String nameOf(Signature signature) {
+    private String nameOf(Signature signature) {
         return switch (signature) {
             case Signature.BaseTypeSig base ->
                     ClassDesc.ofDescriptor(String.valueOf(base.baseType())).displayName();
             case Signature.TypeVarSig variable -> variable.identifier();
             case Signature.ArrayTypeSig array -> nameOf(array.componentSignature()) + "[]";
             case Signature.ClassTypeSig named -> {
-                String name = named.classDesc().displayName();
-                String simple = name.substring(name.lastIndexOf('$', name.length() - 2) + 1);
+                String simple = simpleNameOf(named.classDesc());
                 yield named.typeArgs().isEmpty()
                         ? simple
                         : named.typeArgs().stream()
-                                .map(MethodReader::nameOf)
+                                .map(this::nameOf)
                                 .collect(Collectors.joining(", ", simple + "<", ">"));
             }
         };
+    }
+
+    /**
+     * The name of a class without its package and the classes around it.
+     *
+     * @param type the class
+     * @return for example {@code Entry} for {@code java.util.Map.Entry}
+     */
+    private String simpleNameOf(ClassDesc type) {
+        if (homes.shows(type)) {
+            String name = homes.of(type);
+            return name.substring(name.lastIndexOf('.') + 1);
+        }
+        String name = type.displayName();
+        return name.substring(name.lastIndexOf('$') + 1);
     }
 
     /**
@@ -204,7 +224,7 @@ final class MethodReader {
      * @param argument the type argument
      * @return for example {@code ? extends Order}
      */
-    private static String nameOf(Signature.TypeArg argument) {
+    private String nameOf(Signature.TypeArg argument) {
         return switch (argument) {
             case Signature.TypeArg.Unbounded _ -> "?";
             case Signature.TypeArg.Bounded bounded ->

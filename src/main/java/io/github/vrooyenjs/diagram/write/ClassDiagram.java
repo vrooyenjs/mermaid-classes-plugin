@@ -3,11 +3,10 @@ package io.github.vrooyenjs.diagram.write;
 import io.github.vrooyenjs.diagram.read.JavaMethod;
 import io.github.vrooyenjs.diagram.read.JavaType;
 import io.github.vrooyenjs.diagram.read.Relation;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /** One Mermaid class diagram, as a code block of Markdown. */
 final class ClassDiagram {
@@ -16,19 +15,28 @@ final class ClassDiagram {
     private ClassDiagram() {}
 
     /**
-     * Adds the diagram. It shows only relations between the given types.
+     * Adds the diagram. It shows only relations between the given types. A type with an unusual
+     * name gets a number, and its name as a label.
      *
      * @param types the types, in the order of the diagram
      * @param lines gets the lines
      */
     static void add(List<JavaType> types, StringJoiner lines) {
-        Map<String, JavaType> byName =
-                types.stream().collect(Collectors.toMap(JavaType::fullName, Function.identity()));
         lines.add("```mermaid");
         lines.add("classDiagram");
+        Map<String, String> ids = new HashMap<>();
+        int unusual = 0;
         for (JavaType type : types) {
+            String id = type.name();
+            String box = id;
+            if (!Names.isPlain(id)) {
+                unusual++;
+                id = "type" + unusual;
+                box = id + "[\"" + Names.label(type.name()) + "\"]";
+            }
+            ids.put(type.fullName(), id);
             String mark = type.kind().mark();
-            String start = "    class " + type.name() + (mark.isEmpty() ? "" : " <<" + mark + ">>");
+            String start = "    class " + box + (mark.isEmpty() ? "" : " <<" + mark + ">>");
             if (type.methods().isEmpty()) {
                 lines.add(start);
                 continue;
@@ -40,7 +48,7 @@ final class ClassDiagram {
             lines.add("    }");
         }
         for (JavaType type : types) {
-            addRelations(type, byName, lines);
+            addRelations(type, ids, lines);
         }
         lines.add("```");
     }
@@ -52,25 +60,28 @@ final class ClassDiagram {
      * @return for example {@code +find(String) Order$}
      */
     private static String textOf(JavaMethod method) {
-        String result = method.result().isEmpty() ? "" : " " + method.result();
+        String result = method.result().isEmpty() ? "" : " " + Names.label(method.result());
         String end = method.isStatic() ? "$" : method.isAbstract() ? "*" : "";
-        String text =
-                method.name() + "(" + String.join(", ", method.parameters()) + ")" + result + end;
-        // Mermaid reads "<" as HTML, and its own "~" fails for a type argument inside another one.
-        return method.visibility().sign() + text.replace("<", "&lt;").replace(">", "&gt;");
+        return method.visibility().sign()
+                + Names.label(method.name())
+                + "("
+                + Names.label(String.join(", ", method.parameters()))
+                + ")"
+                + result
+                + end;
     }
 
     /**
      * Adds the lines from one type to the others.
      *
      * @param type the type
-     * @param byName the types of the diagram
+     * @param ids the names in the diagram, by the full names of the types
      * @param lines gets the lines
      */
-    private static void addRelations(
-            JavaType type, Map<String, JavaType> byName, StringJoiner lines) {
+    private static void addRelations(JavaType type, Map<String, String> ids, StringJoiner lines) {
         for (Relation relation : type.relations()) {
-            JavaType other = byName.get(relation.target());
+            String self = ids.get(type.fullName());
+            String other = ids.get(relation.target());
             if (other == null) {
                 continue;
             }
@@ -78,8 +89,8 @@ final class ClassDiagram {
             String count = relation.count().isEmpty() ? "" : "\"" + relation.count() + "\" ";
             lines.add(
                     relation.kind().isParent()
-                            ? "    " + other.name() + arrow + type.name()
-                            : "    " + type.name() + arrow + count + other.name());
+                            ? "    " + other + arrow + self
+                            : "    " + self + arrow + count + other);
         }
     }
 }

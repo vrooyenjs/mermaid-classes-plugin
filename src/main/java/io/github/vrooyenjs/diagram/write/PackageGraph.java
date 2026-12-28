@@ -57,6 +57,16 @@ public final class PackageGraph {
     }
 
     /**
+     * The name of a package as a label of Mermaid.
+     *
+     * @param name the package
+     * @return the label
+     */
+    private String textOf(String name) {
+        return name.isEmpty() ? labelOf(name) : Names.label(labelOf(name));
+    }
+
+    /**
      * Finds the packages next to a package.
      *
      * @param name the package
@@ -131,7 +141,7 @@ public final class PackageGraph {
         for (String name : shown.keySet()) {
             // A name can be a word that Mermaid keeps for itself, so each box gets a number.
             ids.put(name, "p" + (ids.size() + 1));
-            lines.add("    " + ids.get(name) + "[\"" + labelOf(name) + "\"]");
+            lines.add("    " + ids.get(name) + "[\"" + textOf(name) + "\"]");
         }
         shown.forEach((name, others) -> {
             for (String other : others) {

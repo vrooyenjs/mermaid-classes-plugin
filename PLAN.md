@@ -27,18 +27,15 @@ Each part below is one commit. It builds and passes every gate on its own.
 6. [x] **Nested types.** A diagram shows the variants inside a sealed type, because they say what it can
    be. Any other nested type counts as the type around it. `nestedTypes` changes this.
 7. [x] **Filters.** `excludes` has patterns for the packages and types to leave out.
+8. [x] **Names that Mermaid refuses.** A type with an unusual name, such as `note` or `_a_`, gets a number
+   and its name as a label. Each reserved word was drawn with the latest Mermaid.
 
 ## Before version 1.0.0
 
-8. [ ] **Names that Mermaid refuses.** Test each reserved word and each unusual name.
 9. [ ] **Projects with modules.** One sample with a parent and two modules.
 10. [ ] **Release 1.0.0** on Maven Central. The owner makes the GitHub repository, pushes, and tags.
 
 ## Questions for the owner
 
-- **The name.** `mermaid-classes-maven-plugin` is a proposal. `class-diagram-maven-plugin` is in use by
-  another project on Maven Central.
 - **Other packages:** does a diagram show a parent or a field from another package of the project?
   Today no diagram does, and a focused one does not either.
-- **Java 25:** the plugin reads classes with `java.lang.classfile`, which is final since Java 24. The
-  sibling plugins run on Java 21. Is Java 25 fine for every project that uses this one?

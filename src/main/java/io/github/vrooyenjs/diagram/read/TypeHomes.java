@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /** Knows which nested types a diagram shows. Each class has a home: itself, or a type around it. */
@@ -17,8 +18,8 @@ final class TypeHomes {
     /** What the compiler puts between the names of a class and its nested class. */
     private static final char NESTED = '$';
 
-    /** The nested types that a diagram shows, by their binary names. */
-    private final Set<String> shown = new HashSet<>();
+    /** The full name of each type that a diagram shows, by its binary name. */
+    private final Map<String, String> shown = new HashMap<>();
 
     /**
      * Selects the nested types to show.
@@ -27,32 +28,72 @@ final class TypeHomes {
      * @param nested which nested types to show
      */
     TypeHomes(Collection<ClassModel> models, NestedTypes nested) {
-        Map<String, ClassModel> members = new HashMap<>();
+        Map<String, InnerClassInfo> members = new HashMap<>();
+        Set<String> all = new HashSet<>();
         Set<String> variants = new HashSet<>();
         for (ClassModel model : models) {
             String name = binaryNameOf(model.thisClass().asSymbol());
-            if (isMember(model)) {
-                members.put(name, model);
-            }
-            // The compiler also seals an enum whose values have classes of their own.
-            if (!model.flags().has(AccessFlag.ENUM)) {
-                model.findAttribute(Attributes.permittedSubclasses())
-                        .ifPresent(attribute -> {
-                            variants.add(name);
-                            attribute
-                                    .permittedSubclasses()
-                                    .forEach(type -> variants.add(binaryNameOf(type.asSymbol())));
-                        });
+            all.add(name);
+            memberInfo(model).ifPresent(info -> members.put(name, info));
+            addVariants(name, model, variants);
+        }
+        for (ClassModel model : models) {
+            String name = binaryNameOf(model.thisClass().asSymbol());
+            // A person can also write a "$" in the name of a top-level class.
+            if (!isNested(name) || !isInside(model) && !all.contains(around(name))) {
+                shown.put(name, name);
             }
         }
+        Set<String> topLevel = Set.copyOf(shown.keySet());
         for (String name : members.keySet()) {
             boolean selected =
                     nested == NestedTypes.ALL
                             || nested == NestedTypes.VARIANTS && variants.contains(name);
-            if (selected && isInMembers(name, members.keySet())) {
-                shown.add(name);
+            if (selected) {
+                fullNameOf(name, members, topLevel).ifPresent(full -> shown.put(name, full));
             }
         }
+    }
+
+    /**
+     * Adds the types that a sealed type permits, and the sealed type.
+     *
+     * @param name the binary name of the type
+     * @param model the type
+     * @param variants gets the binary names
+     */
+    private static void addVariants(String name, ClassModel model, Set<String> variants) {
+        // The compiler also seals an enum whose values have classes of their own.
+        if (model.flags().has(AccessFlag.ENUM)) {
+            return;
+        }
+        model.findAttribute(Attributes.permittedSubclasses())
+                .ifPresent(attribute -> {
+                    variants.add(name);
+                    attribute
+                            .permittedSubclasses()
+                            .forEach(type -> variants.add(binaryNameOf(type.asSymbol())));
+                });
+    }
+
+    /**
+     * The full name of a nested class.
+     *
+     * @param name its binary name
+     * @param members the nested classes that belong to a class
+     * @param topLevel the binary names of the top-level classes
+     * @return for example {@code shop.Shape.Circle}; empty for a class inside a method or inside a
+     *     class with no name
+     */
+    private static Optional<String> fullNameOf(
+            String name, Map<String, InnerClassInfo> members, Set<String> topLevel) {
+        InnerClassInfo info = members.get(name);
+        if (info == null) {
+            return topLevel.contains(name) ? Optional.of(name) : Optional.empty();
+        }
+        String outer = binaryNameOf(info.outerClass().orElseThrow().asSymbol());
+        String own = info.innerName().orElseThrow().stringValue();
+        return fullNameOf(outer, members, topLevel).map(around -> around + "." + own);
     }
 
     /**
@@ -74,10 +115,10 @@ final class TypeHomes {
      */
     String of(ClassDesc type) {
         String name = binaryNameOf(type);
-        while (!shown.contains(name) && isNested(name)) {
+        while (!shown.containsKey(name) && isNested(name)) {
             name = around(name);
         }
-        return name.replace(NESTED, '.');
+        return shown.getOrDefault(name, name);
     }
 
     /**
@@ -88,7 +129,7 @@ final class TypeHomes {
      */
     boolean shows(ClassDesc type) {
         String name = binaryNameOf(type);
-        return shown.contains(name) || !isNested(name);
+        return shown.containsKey(name) || !isNested(name);
     }
 
     /**
@@ -117,34 +158,36 @@ final class TypeHomes {
     }
 
     /**
-     * Whether each class around a class has a name that belongs to a class.
+     * What a class file says about a nested class that belongs to a class, and has a name.
      *
-     * @param name the binary name of the class
-     * @param members the binary names of the nested classes that belong to a class
-     * @return false for a class inside a method or inside a class with no name
+     * @param model the class
+     * @return empty for a top-level class, and for one inside a method
      */
-    private static boolean isInMembers(String name, Set<String> members) {
-        String outer = name;
-        while (isNested(outer)) {
-            if (!members.contains(outer)) {
-                return false;
-            }
-            outer = around(outer);
-        }
-        return true;
+    private static Optional<InnerClassInfo> memberInfo(ClassModel model) {
+        return ownInfo(model).filter(TypeHomes::belongsToClass);
     }
 
     /**
-     * Whether a class is a nested one that belongs to a class, and has a name.
+     * Whether a class is inside another one.
      *
      * @param model the class
-     * @return false for a top-level class, and for one inside a method
+     * @return true also for a class inside a method
      */
-    private static boolean isMember(ClassModel model) {
+    private static boolean isInside(ClassModel model) {
+        return ownInfo(model).isPresent();
+    }
+
+    /**
+     * What a class file says about its own place in another class.
+     *
+     * @param model the class
+     * @return empty for a top-level class
+     */
+    private static Optional<InnerClassInfo> ownInfo(ClassModel model) {
         return model.findAttribute(Attributes.innerClasses()).stream()
                 .flatMap(attribute -> attribute.classes().stream())
                 .filter(info -> info.innerClass().equals(model.thisClass()))
-                .anyMatch(TypeHomes::belongsToClass);
+                .findFirst();
     }
 
     /**
