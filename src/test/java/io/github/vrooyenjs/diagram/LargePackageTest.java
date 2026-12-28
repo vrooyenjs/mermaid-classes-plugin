@@ -238,6 +238,10 @@ class LargePackageTest {
         goal.levels = 1;
         goal.maxTypes = -1;
         assertThatThrownBy(goal::execute).hasMessage("maxTypes is -1. Use 0 or more.");
+
+        goal.maxTypes = 0;
+        goal.maxPackages = -1;
+        assertThatThrownBy(goal::execute).hasMessage("maxPackages is -1. Use 0 or more.");
         assertThat(goal.outputDirectory).doesNotExist();
     }
 

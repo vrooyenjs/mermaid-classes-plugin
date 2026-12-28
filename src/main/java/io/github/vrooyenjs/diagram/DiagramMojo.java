@@ -6,13 +6,13 @@ import io.github.vrooyenjs.diagram.read.ProjectClasses;
 import io.github.vrooyenjs.diagram.write.DiagramFile;
 import io.github.vrooyenjs.diagram.write.FocusDiagram;
 import io.github.vrooyenjs.diagram.write.PackageDiagram;
+import io.github.vrooyenjs.diagram.write.PackageGraph;
 import io.github.vrooyenjs.diagram.write.PackageOverview;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.NavigableMap;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -50,6 +50,12 @@ abstract class DiagramMojo extends AbstractMojo {
     @Parameter(property = "mermaid-classes.maxTypes", defaultValue = "15")
     int maxTypes = 15;
 
+    /**
+     * How many packages the overview can show. A larger project gets only links; 0 for no limit.
+     */
+    @Parameter(property = "mermaid-classes.maxPackages", defaultValue = "15")
+    int maxPackages = 15;
+
     /** The classes to zoom into, with their package. Each gets a diagram of the types near it. */
     @Parameter(property = "mermaid-classes.focus")
     List<String> focus;
@@ -75,24 +81,29 @@ abstract class DiagramMojo extends AbstractMojo {
         if (maxTypes < 0) {
             throw new MojoExecutionException("maxTypes is " + maxTypes + ". Use 0 or more.");
         }
+        if (maxPackages < 0) {
+            throw new MojoExecutionException("maxPackages is " + maxPackages + ". Use 0 or more.");
+        }
         if (levels <= 0) {
             throw new MojoExecutionException("levels is " + levels + ". Use 1 or more.");
         }
         ProjectClasses classes = ClassFolder.read(classesDirectory.toPath());
         List<JavaType> types = classes.types();
-        NavigableMap<String, List<JavaType>> packages =
+        SortedMap<String, List<JavaType>> packages =
                 types.stream()
                         .collect(
                                 Collectors.groupingBy(
                                         JavaType::packageName, TreeMap::new, Collectors.toList()));
+        PackageGraph graph = new PackageGraph(packages.keySet(), classes.packageUses());
         Set<String> starts = starts();
         List<DiagramFile> diagrams = new ArrayList<>();
         for (Map.Entry<String, List<JavaType>> entry : packages.entrySet()) {
-            diagrams.add(PackageDiagram.of(entry.getKey(), entry.getValue(), maxTypes, starts));
+            diagrams.add(
+                    PackageDiagram.of(entry.getKey(), entry.getValue(), maxTypes, starts, graph));
         }
         // An overview of one package says nothing.
         if (packages.size() > SINGLE) {
-            diagrams.add(PackageOverview.of(packages.navigableKeySet(), classes.packageUses()));
+            diagrams.add(PackageOverview.of(graph, maxPackages));
         }
         for (JavaType type : types) {
             if (starts.remove(type.fullName())) {

@@ -98,6 +98,7 @@ class PackageOverviewTest {
                         "@b.Mark class A {}",
                         "class A { @b.Mark int field; }",
                         "class A { @b.Mark void m() {} }");
+        goal.maxPackages = ways.size() + 2;
         List<String> arrows = new ArrayList<>();
         for (int i = 1; i <= ways.size(); i++) {
             String name = String.format("a%02d", i);
@@ -145,6 +146,68 @@ class PackageOverviewTest {
     }
 
     @Test
+    void theFileOfAPackageShowsOnlyItsNeighbours() throws IOException, MojoExecutionException {
+        source("org/a/A.java", "package org.a; class A { org.b.B b; org.c.C c; }");
+        source("org/b/B.java", "package org.b; public class B { org.c.C c; }");
+        source("org/c/C.java", "package org.c; public class C { org.d.D d; }");
+        source("org/d/D.java", "package org.d; public class D { org.c.C c; }");
+        source("org/e/E.java", "package org.e; class E {}");
+        compile();
+
+        goal.execute();
+
+        assertThat(read("org.b.md"))
+                .endsWith(
+                        """
+                            class B
+                        ```
+
+                        ## Packages around it
+
+                        An arrow goes from a package to a package that it uses.
+                        Each name starts with `org.`.
+
+                        ```mermaid
+                        flowchart LR
+                            p1["a"]
+                            p2["b"]
+                            p3["c"]
+                            p1 --> p2
+                            p2 --> p3
+                        ```
+                        """);
+        assertThat(read("org.d.md")).contains("    p1 --> p2\n    p2 --> p1\n");
+        assertThat(read("org.e.md")).doesNotContain("## Packages around it");
+    }
+
+    @Test
+    void anOverviewOverItsLimitHasOnlyLinks() throws IOException, MojoExecutionException {
+        source("org/a/A.java", "package org.a; class A { org.b.B field; }");
+        source("org/b/B.java", "package org.b; public class B {}");
+        goal.maxPackages = 1;
+
+        assertThat(overview())
+                .endsWith(
+                        """
+                        # Packages
+
+                        The 2 packages are too many for one diagram.
+                        The file of each package shows the packages around it.
+                        Each name starts with `org.`.
+
+                        The diagram of each package:
+
+                        - [a](org.a.md)
+                        - [b](org.b.md)
+                        """);
+        assertThat(read("org.a.md")).contains(FIRST_USES_SECOND);
+        for (int enough : List.of(2, 0)) {
+            goal.maxPackages = enough;
+            assertThat(overview()).contains(FIRST_USES_SECOND);
+        }
+    }
+
+    @Test
     void onePackageHasNoOverview() throws IOException, MojoExecutionException {
         source("a/A.java", "package a; class A {}");
         compile();
@@ -177,6 +240,11 @@ class PackageOverviewTest {
     private String overview() throws IOException, MojoExecutionException {
         compile();
         goal.execute();
-        return Files.readString(goal.outputDirectory.toPath().resolve("package-overview.md"));
+        return read("package-overview.md");
+    }
+
+    /** Reads a file that the goal made. */
+    private String read(String name) throws IOException {
+        return Files.readString(goal.outputDirectory.toPath().resolve(name));
     }
 }

@@ -2,7 +2,8 @@
 
 A Maven plugin that draws the classes of a project. Its `generate` goal writes one Markdown file for
 each package, with a [Mermaid](https://mermaid.js.org/syntax/classDiagram.html) class diagram. GitHub
-shows such a diagram as a picture. Its `check` goal fails the build when a file is out of date.
+shows such a diagram as a picture. The diagrams use the syntax of the latest Mermaid. The `check` goal
+fails the build when a file is out of date.
 
 **Status:** in development, and not on Maven Central yet. [The plan](PLAN.md) says what comes next.
 
@@ -31,9 +32,13 @@ classDiagram
 ### All packages
 
 A project with two or more packages also gets the file `package-overview.md`. It shows which package
-uses which, and links to the file of each. A package uses another one when its compiled code names a
-type of it: in a field, a method, a type argument, an annotation or a nested class. It shows only the
-packages of the project. The compiler copies the value of a constant, so a constant alone is not a use.
+uses which, and links to the file of each. Above `maxPackages` packages it has only
+the links. The file of each package always shows the packages around it: those that it uses, and those
+that use it.
+
+A package uses another one when its compiled code names a type of it: in a field, a
+method, a type argument, an annotation or a nested class. It shows only the packages of the project.
+The compiler copies the value of a constant, so a constant alone is not a use.
 
 ### Large packages
 
@@ -126,6 +131,7 @@ module look left over to the others.
 | `outputDirectory` | `mermaid-classes.outputDirectory` | `docs/diagrams` | The folder for the diagrams. |
 | `classesDirectory` | none | `target/classes` | The compiled classes to read. |
 | `maxTypes` | `mermaid-classes.maxTypes` | `15` | How many types one diagram can have. `0` is no limit. |
+| `maxPackages` | `mermaid-classes.maxPackages` | `15` | How many packages the overview can show. `0` is no limit. |
 | `focus` | `mermaid-classes.focus` | none | The classes to zoom into, with their package. |
 | `levels` | `mermaid-classes.levels` | `1` | How many connections to follow from each of them. |
 | `skip` | `mermaid-classes.skip` | `false` | `true` skips both goals. |

@@ -17,16 +17,22 @@ public final class PackageDiagram {
     private PackageDiagram() {}
 
     /**
-     * Makes the file. It shows only relations between types of this package.
+     * Makes the file. It shows only relations between types of this package, and then the packages
+     * around it.
      *
      * @param packageName the package; empty for the package with no name
      * @param types its types, in the order of the diagram
      * @param maxTypes how many types one diagram can have; 0 for no limit
      * @param focus the full names of the types that have a focused diagram
+     * @param graph the packages of the project
      * @return the file, with {@code \n} at the end of each line on every system
      */
     public static DiagramFile of(
-            String packageName, List<JavaType> types, int maxTypes, Set<String> focus) {
+            String packageName,
+            List<JavaType> types,
+            int maxTypes,
+            Set<String> focus,
+            PackageGraph graph) {
         String file = fileOf(packageName);
         List<String> warnings = new ArrayList<>();
         StringJoiner lines = new StringJoiner("\n", "", "\n");
@@ -35,6 +41,12 @@ public final class PackageDiagram {
             addGroups(file, types, maxTypes, focus, lines, warnings);
         } else {
             ClassDiagram.add(types, lines);
+        }
+        if (!graph.around(packageName).isEmpty()) {
+            lines.add("").add("## Packages around it").add("");
+            graph.addLegend(lines);
+            lines.add("");
+            graph.addAround(packageName, lines);
         }
         return new DiagramFile(file, lines.toString(), warnings);
     }
