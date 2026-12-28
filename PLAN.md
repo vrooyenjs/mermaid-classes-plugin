@@ -9,13 +9,13 @@ Each part below is one commit. It builds and passes every gate on its own.
 
 1. [x] **The start.** The goal `generate` reads the compiled classes, and writes one file for each
    package. It shows each top-level type, its kind, its parents and the types of its fields.
-
-## Before version 1.0.0
-
-2. [ ] **`check`.** This goal fails the build when a file differs from what `generate` would write,
+2. [x] **`check`.** This goal fails the build when a file differs from what `generate` would write,
    when a file is missing, and when a file is left over from a package that is gone. It names each
    file, and says which command corrects it. `generate` then deletes a file that is left over, but
    only one that the plugin made.
+
+## Before version 1.0.0
+
 3. [ ] **Large packages.** A diagram with more than 15 types is hard to read. Decide how to split it.
 4. [ ] **An overview** of all packages, and which package uses which.
 5. [ ] **Methods.** Show the public methods of a type, with a setting for none, some or all.
