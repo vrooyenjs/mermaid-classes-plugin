@@ -91,7 +91,7 @@ class CheckMojoTest {
 
         assertThatThrownBy(goal::execute).isInstanceOf(MojoFailureException.class);
 
-        assertThat(errors).hasSize(2).allMatch(error -> error.endsWith(" is missing."));
+        assertThat(errors).hasSize(3).allMatch(error -> error.endsWith(" is missing."));
         assertThat(goal.outputDirectory).doesNotExist();
     }
 

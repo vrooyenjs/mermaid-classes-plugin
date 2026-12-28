@@ -1,7 +1,6 @@
 package io.github.vrooyenjs.diagram.read;
 
 import java.lang.classfile.Attributes;
-import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassModel;
 import java.lang.classfile.FieldModel;
 import java.lang.classfile.Signature;
@@ -26,14 +25,13 @@ final class ClassReader {
     private ClassReader() {}
 
     /**
-     * Reads a class file.
+     * Reads a class.
      *
-     * @param bytes the file
+     * @param model the parsed file
      * @return the type
-     * @throws IllegalArgumentException if the bytes are not a class file
+     * @throws IllegalArgumentException if a part of the file is wrong
      */
-    static JavaType read(byte[] bytes) {
-        ClassModel model = ClassFile.of().parse(bytes);
+    static JavaType read(ClassModel model) {
         String fullName = nameOf(model.thisClass());
         int dot = fullName.lastIndexOf('.');
         String superclass = model.superclass().map(ClassReader::nameOf).orElse("");

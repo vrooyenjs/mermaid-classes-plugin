@@ -28,6 +28,13 @@ classDiagram
     Order --> Item
 ```
 
+### All packages
+
+A project with two or more packages also gets the file `package-overview.md`. It shows which package
+uses which, and links to the file of each. A package uses another one when its compiled code names a
+type of it: in a field, a method, a type argument, an annotation or a nested class. It shows only the
+packages of the project. The compiler copies the value of a constant, so a constant alone is not a use.
+
 ### Large packages
 
 A diagram with many types is hard to read. When a package has more than `maxTypes` types, its file has

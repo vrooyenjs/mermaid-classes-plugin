@@ -19,7 +19,7 @@ public final class PackageDiagram {
     /**
      * Makes the file. It shows only relations between types of this package.
      *
-     * @param packageName the package
+     * @param packageName the package; empty for the package with no name
      * @param types its types, in the order of the diagram
      * @param maxTypes how many types one diagram can have; 0 for no limit
      * @param focus the full names of the types that have a focused diagram
@@ -27,16 +27,36 @@ public final class PackageDiagram {
      */
     public static DiagramFile of(
             String packageName, List<JavaType> types, int maxTypes, Set<String> focus) {
-        String file = packageName + ".md";
+        String file = fileOf(packageName);
         List<String> warnings = new ArrayList<>();
         StringJoiner lines = new StringJoiner("\n", "", "\n");
-        lines.add(MARK).add("").add("# Package " + packageName).add("");
+        lines.add(MARK).add("").add("# Package " + titleOf(packageName)).add("");
         if (isTooLarge(types, maxTypes)) {
             addGroups(file, types, maxTypes, focus, lines, warnings);
         } else {
             ClassDiagram.add(types, lines);
         }
         return new DiagramFile(file, lines.toString(), warnings);
+    }
+
+    /**
+     * The name of a package for a reader.
+     *
+     * @param packageName the package
+     * @return the name, also for the package with no name
+     */
+    static String titleOf(String packageName) {
+        return packageName.isEmpty() ? "(no name)" : packageName;
+    }
+
+    /**
+     * The name of the file of a package.
+     *
+     * @param packageName the package
+     * @return for example {@code shop.md}
+     */
+    static String fileOf(String packageName) {
+        return titleOf(packageName) + ".md";
     }
 
     /**

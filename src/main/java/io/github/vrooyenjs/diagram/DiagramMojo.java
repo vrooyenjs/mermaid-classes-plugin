@@ -2,14 +2,17 @@ package io.github.vrooyenjs.diagram;
 
 import io.github.vrooyenjs.diagram.read.ClassFolder;
 import io.github.vrooyenjs.diagram.read.JavaType;
+import io.github.vrooyenjs.diagram.read.ProjectClasses;
 import io.github.vrooyenjs.diagram.write.DiagramFile;
 import io.github.vrooyenjs.diagram.write.FocusDiagram;
 import io.github.vrooyenjs.diagram.write.PackageDiagram;
+import io.github.vrooyenjs.diagram.write.PackageOverview;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -24,6 +27,9 @@ abstract class DiagramMojo extends AbstractMojo {
 
     /** The command that corrects the diagrams. It compiles first, because a diagram needs it. */
     static final String COMMAND = "mvn process-classes mermaid-classes:generate";
+
+    /** The count of packages that needs no overview. */
+    private static final int SINGLE = 1;
 
     /** True to do nothing. */
     @Parameter(property = "mermaid-classes.skip", defaultValue = "false")
@@ -58,8 +64,8 @@ abstract class DiagramMojo extends AbstractMojo {
     }
 
     /**
-     * Makes the diagram of each package and of each class to zoom into. It warns about each diagram
-     * that is too large.
+     * Makes the diagram of each package and of each class to zoom into, and the overview. It warns
+     * about each diagram that is too large.
      *
      * @return the text of each file, by the name of the file
      * @throws IOException if a class cannot be read
@@ -72,8 +78,9 @@ abstract class DiagramMojo extends AbstractMojo {
         if (levels <= 0) {
             throw new MojoExecutionException("levels is " + levels + ". Use 1 or more.");
         }
-        List<JavaType> types = ClassFolder.read(classesDirectory.toPath());
-        SortedMap<String, List<JavaType>> packages =
+        ProjectClasses classes = ClassFolder.read(classesDirectory.toPath());
+        List<JavaType> types = classes.types();
+        NavigableMap<String, List<JavaType>> packages =
                 types.stream()
                         .collect(
                                 Collectors.groupingBy(
@@ -81,8 +88,11 @@ abstract class DiagramMojo extends AbstractMojo {
         Set<String> starts = starts();
         List<DiagramFile> diagrams = new ArrayList<>();
         for (Map.Entry<String, List<JavaType>> entry : packages.entrySet()) {
-            String name = entry.getKey().isEmpty() ? "(no name)" : entry.getKey();
-            diagrams.add(PackageDiagram.of(name, entry.getValue(), maxTypes, starts));
+            diagrams.add(PackageDiagram.of(entry.getKey(), entry.getValue(), maxTypes, starts));
+        }
+        // An overview of one package says nothing.
+        if (packages.size() > SINGLE) {
+            diagrams.add(PackageOverview.of(packages.navigableKeySet(), classes.packageUses()));
         }
         for (JavaType type : types) {
             if (starts.remove(type.fullName())) {

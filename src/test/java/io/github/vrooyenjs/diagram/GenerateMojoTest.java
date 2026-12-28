@@ -26,6 +26,9 @@ class GenerateMojoTest {
     /** The file of that package. */
     private static final String SAMPLE_FILE = SAMPLE + ".md";
 
+    /** The file with all packages. */
+    private static final String OVERVIEW = "package-overview.md";
+
     @TempDir private Path folder;
 
     /** The goal, set as Maven does. */
@@ -101,7 +104,7 @@ class GenerateMojoTest {
         goal.execute();
 
         assertThat(goal.outputDirectory.list())
-                .containsExactlyInAnyOrder("(no name).md", SAMPLE_FILE, "shop.md");
+                .containsExactlyInAnyOrder("(no name).md", SAMPLE_FILE, "shop.md", OVERVIEW);
         assertThat(goal.outputDirectory.toPath().resolve("(no name).md"))
                 .content()
                 .contains("# Package (no name)\n", "    class Loose\n");
@@ -147,7 +150,8 @@ class GenerateMojoTest {
 
         goal.execute();
 
-        assertThat(goal.outputDirectory.list()).containsExactlyInAnyOrder(SAMPLE_FILE, "shop.md");
+        assertThat(goal.outputDirectory.list())
+                .containsExactlyInAnyOrder(SAMPLE_FILE, "shop.md", OVERVIEW);
     }
 
     @Test

@@ -16,10 +16,11 @@ Each part below is one commit. It builds and passes every gate on its own.
 3. [x] **Large packages.** A package with more than 15 types gets one diagram for each group of
    connected types. A group that is still too large gives a warning. `focus` and `levels` then make a
    diagram of the types near one class, which takes the place of the large one.
+4. [x] **An overview** of all packages, and which package uses which. It counts each type that the
+   compiled code names, and not only fields and parents.
 
 ## Before version 1.0.0
 
-4. [ ] **An overview** of all packages, and which package uses which.
 5. [ ] **Methods.** Show the public methods of a type, with a setting for none, some or all.
 6. [ ] **Nested types.** Today they count as the type around them. Show the variants of a sealed
    interface, because they say what it can be.
@@ -30,6 +31,8 @@ Each part below is one commit. It builds and passes every gate on its own.
 
 ## Questions for the owner
 
+- **A large overview:** the 30 packages of Line Must Go Up have 132 arrows, which is hard to read. Show
+  the neighbours of each package in its own file, and leave the large overview out?
 - **The name.** `mermaid-classes-maven-plugin` is a proposal. `class-diagram-maven-plugin` is in use by
   another project on Maven Central.
 - **Methods:** which ones matter? A diagram with all of them is too large.
