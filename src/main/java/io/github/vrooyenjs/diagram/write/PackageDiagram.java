@@ -2,6 +2,7 @@ package io.github.vrooyenjs.diagram.write;
 
 import io.github.vrooyenjs.diagram.read.JavaType;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.StringJoiner;
@@ -17,13 +18,14 @@ public final class PackageDiagram {
     private PackageDiagram() {}
 
     /**
-     * Makes the file. It shows only relations between types of this package, and then the packages
-     * around it.
+     * Makes the file. It shows the types of this package with their parents and the types of their
+     * fields, and then the packages around it.
      *
      * @param packageName the package; empty for the package with no name
      * @param types its types, in the order of the diagram
-     * @param maxTypes how many types one diagram can have; 0 for no limit
+     * @param maxTypes how many types of the package one diagram can have; 0 for no limit
      * @param focus the full names of the types that have a focused diagram
+     * @param others the types of the other packages
      * @param graph the packages of the project
      * @return the file, with {@code \n} at the end of each line on every system
      */
@@ -32,16 +34,19 @@ public final class PackageDiagram {
             List<JavaType> types,
             int maxTypes,
             Set<String> focus,
+            OtherTypes others,
             PackageGraph graph) {
         String file = fileOf(packageName);
         List<String> warnings = new ArrayList<>();
         StringJoiner lines = new StringJoiner("\n", "", "\n");
         lines.add(MARK).add("").add("# Package " + Names.markdown(titleOf(packageName))).add("");
+        List<JavaType> drawn = types;
         if (isTooLarge(types, maxTypes)) {
-            addGroups(file, types, maxTypes, focus, lines, warnings);
+            drawn = addGroups(file, types, maxTypes, focus, others, lines, warnings);
         } else {
-            ClassDiagram.add(types, lines);
+            ClassDiagram.add(types, others.of(types), others, lines);
         }
+        others.addLinks(drawn, lines);
         if (!graph.around(packageName).isEmpty()) {
             lines.add("").add("## Packages around it").add("");
             graph.addLegend(lines);
@@ -72,6 +77,18 @@ public final class PackageDiagram {
     }
 
     /**
+     * Makes a link to the file of a package.
+     *
+     * @param packageName the package
+     * @param label the text of the link
+     * @return the link in Markdown
+     */
+    static String linkTo(String packageName, String label) {
+        String text = packageName.isEmpty() ? titleOf(packageName) : label;
+        return "[" + Names.markdown(text) + "](" + fileOf(packageName).replace(" ", "%20") + ")";
+    }
+
+    /**
      * Whether a diagram has too many types.
      *
      * @param types the types
@@ -83,28 +100,34 @@ public final class PackageDiagram {
     }
 
     /**
-     * Adds a part for each group of connected types, and a list of the types with no connection.
+     * Adds a part for each group of connected types, one for the types that are connected only to
+     * other packages, and a list of the types with no connection.
      *
      * @param file the name of the file
      * @param types the types of the package
      * @param maxTypes how many types one diagram can have
      * @param focus the full names of the types that have a focused diagram
+     * @param others the types of the other packages
      * @param lines gets the lines
      * @param warnings gets a sentence for each diagram that is too large
+     * @return the types that the diagrams show
      */
-    private static void addGroups(
+    private static List<JavaType> addGroups(
             String file,
             List<JavaType> types,
             int maxTypes,
             Set<String> focus,
+            OtherTypes others,
             StringJoiner lines,
             List<String> warnings) {
         lines.add("This package has " + types.size() + " types. Each part has connected types.");
         TypeGraph graph = new TypeGraph(types);
+        List<JavaType> drawn = new ArrayList<>();
+        List<JavaType> edge = new ArrayList<>();
         List<JavaType> alone = new ArrayList<>();
         for (List<JavaType> group : graph.groups()) {
             if (graph.isAlone(group.getFirst())) {
-                alone.addAll(group);
+                (others.of(group).isEmpty() ? alone : edge).addAll(group);
                 continue;
             }
             JavaType centre = graph.centre(group);
@@ -112,9 +135,11 @@ public final class PackageDiagram {
             List<JavaType> starts =
                     group.stream().filter(type -> focus.contains(type.fullName())).toList();
             if (!isTooLarge(group, maxTypes)) {
-                ClassDiagram.add(group, lines);
+                ClassDiagram.add(group, others.of(group), others, lines);
+                drawn.addAll(group);
             } else if (starts.isEmpty()) {
-                ClassDiagram.add(group, lines);
+                ClassDiagram.add(group, others.of(group), others, lines);
+                drawn.addAll(group);
                 warnings.add(
                         file
                                 + " has a diagram of "
@@ -129,9 +154,40 @@ public final class PackageDiagram {
                 addLinks(group, starts, lines);
             }
         }
+        if (!edge.isEmpty()) {
+            addEdge(edge, maxTypes, others, lines);
+            drawn.addAll(edge);
+        }
         if (!alone.isEmpty()) {
             lines.add("").add("## Types without a line").add("");
             addNames(alone, lines);
+        }
+        return drawn;
+    }
+
+    /**
+     * Adds the types that are connected only to other packages, in diagrams that keep to the limit.
+     * Types with the same first connection are next to each other.
+     *
+     * @param edge the types
+     * @param maxTypes how many of them one diagram can have
+     * @param others the types of the other packages
+     * @param lines gets the lines
+     */
+    private static void addEdge(
+            List<JavaType> edge, int maxTypes, OtherTypes others, StringJoiner lines) {
+        lines.add("").add("## Types with a line only to other packages");
+        List<JavaType> sorted =
+                edge.stream()
+                        .sorted(
+                                Comparator.comparing(
+                                        type -> others.of(List.of(type)).getFirst().fullName()))
+                        .toList();
+        for (int from = 0; from < sorted.size(); from += maxTypes) {
+            List<JavaType> part =
+                    sorted.subList(from, Math.min(sorted.size() - from, maxTypes) + from);
+            lines.add("");
+            ClassDiagram.add(part, others.of(part), others, lines);
         }
     }
 

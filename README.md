@@ -98,6 +98,23 @@ classDiagram
 Any other nested type counts as the type around it. `nestedTypes` changes this: `all` shows each nested
 type that has a name and is not inside a method, and `none` shows no nested type.
 
+### Types from other packages
+
+A diagram also shows each parent and each field type that is in another package of the project. It has
+a dashed border and the name of its package, and nothing more: no methods, and no lines of its own. The
+file links to the diagram of that package, so you can go on from there:
+
+```mermaid
+classDiagram
+    class Order <<Record>>
+    class other1["bank.Money"] <<Record>>
+    style other1 stroke:#999,stroke-dasharray:5
+    Order --> other1
+```
+
+Any other use of a type in another package gives no line. A type that the diagrams leave out does not
+show, and neither does a type of a library or of another module.
+
 ### Select packages and types
 
 `includes` names the only packages and types to show, and `excludes` those to leave out. Without
@@ -145,7 +162,8 @@ The compiler copies the value of a constant, so a constant alone is not a use.
 ### Large packages
 
 A diagram with many types is hard to read. When a package has more than `maxTypes` types, its file has
-one diagram for each group of connected types, and a list of the types without a line.
+one diagram for each group of connected types, and a list of the types without a line. Types with a line
+only to other packages get diagrams of their own. The limit counts only the types of the package.
 
 A group can still have more than `maxTypes` types. Then the build gives a warning that the diagram is
 too large, and names a class to focus on.
@@ -154,7 +172,8 @@ too large, and names a class to focus on.
 
 `focus` names the classes to zoom into. Each one gets a file of its own, such as
 `focus-shop.Order.md`. It shows the class and the types near it in the same package. `levels` says how
-many connections to follow: 1 shows each type with a line to or from the class. 2 also shows the types next to those.
+many connections to follow: 1 shows each type with a line to or from the class. 2 also shows the types next to those. The last connection can go to a parent or a field type in
+another package.
 
 ```xml
 <configuration>
@@ -224,17 +243,23 @@ with the command, and the build says when you forget. `check` after `generate` a
 The command does not read the `<configuration>` of an `<execution>`. Put your settings in the
 `<configuration>` of the `<plugin>`, so that both goals use them.
 
+## Projects with modules
+
+Put the plugin in the parent POM. Each module then gets its own diagrams, in its own `docs/diagrams`. A
+parent without classes gets none.
+
+- Each module needs an `outputDirectory` of its own, as the default gives. In a shared folder, the
+  files of one module look left over to the others.
+- Put `focus` in the POM of the module that has the class. The other modules warn that they do not have it.
+- A diagram and the overview show only the types and packages of their own module.
+
 ## Settings
-
-Each module of a project needs an `outputDirectory` of its own. In a shared folder, the files of one
-module look left over to the others.
-
 
 | Setting | Property | Default | What it does |
 |---------|----------|---------|--------------|
 | `outputDirectory` | `mermaid-classes.outputDirectory` | `docs/diagrams` | The folder for the diagrams. |
 | `classesDirectory` | none | `target/classes` | The compiled classes to read. |
-| `maxTypes` | `mermaid-classes.maxTypes` | `15` | How many types one diagram can have. `0` is no limit. |
+| `maxTypes` | `mermaid-classes.maxTypes` | `15` | How many types of its package one diagram can have. `0` is no limit. |
 | `maxPackages` | `mermaid-classes.maxPackages` | `15` | How many packages the overview can show. `0` is no limit. |
 | `focus` | `mermaid-classes.focus` | none | The classes to zoom into, with their package. |
 | `levels` | `mermaid-classes.levels` | `1` | How many connections to follow from each of them. |

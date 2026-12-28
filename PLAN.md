@@ -31,12 +31,15 @@ Each part below is one commit. It builds and passes every gate on its own.
 8. [x] **Names that Mermaid refuses.** A type with an unusual name, such as `note` or `_a_`, gets a number
    and its name as a label. Each reserved word was drawn with the latest Mermaid.
 
+9. [x] **Types from other packages.** A diagram shows a parent or a field type from another package as a
+   box with a name, and links to the file of that package. It shows nothing else of that package.
+   [x] **Projects with modules.** Each module gets its own diagrams. A sample has a parent and two modules.
+
 ## Before version 1.0.0
 
-9. [ ] **Projects with modules.** One sample with a parent and two modules.
 10. [ ] **Release 1.0.0** on Maven Central. The owner makes the GitHub repository, pushes, and tags.
 
 ## Questions for the owner
 
-- **Other packages:** does a diagram show a parent or a field from another package of the project?
-  Today no diagram does, and a focused one does not either.
+- **Other modules:** does a diagram show a parent or a field type from another module of the project?
+  Today it shows only those of its own module.

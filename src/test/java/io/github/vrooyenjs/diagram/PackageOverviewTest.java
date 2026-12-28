@@ -160,7 +160,14 @@ class PackageOverviewTest {
                 .endsWith(
                         """
                             class B
+                            class other1["c.C"]
+                            style other1 stroke:#999,stroke-dasharray:5
+                            B --> other1
                         ```
+
+                        ## Types from other packages
+
+                        - [org.c](org.c.md): `C`
 
                         ## Packages around it
 

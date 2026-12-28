@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.github.vrooyenjs.it</groupId>
+    <artifactId>modules</artifactId>
+    <version>1</version>
+  </parent>
+  <artifactId>shop</artifactId>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.github.vrooyenjs.it</groupId>
+      <artifactId>bank</artifactId>
+      <version>1</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>@project.groupId@</groupId>
+        <artifactId>@project.artifactId@</artifactId>
+        <configuration>
+          <focus>
+            <type>shop.Order</type>
+          </focus>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

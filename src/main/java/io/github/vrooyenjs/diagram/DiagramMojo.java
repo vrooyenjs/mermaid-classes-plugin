@@ -7,6 +7,7 @@ import io.github.vrooyenjs.diagram.read.ProjectClasses;
 import io.github.vrooyenjs.diagram.read.TypePatterns;
 import io.github.vrooyenjs.diagram.write.DiagramFile;
 import io.github.vrooyenjs.diagram.write.FocusDiagram;
+import io.github.vrooyenjs.diagram.write.OtherTypes;
 import io.github.vrooyenjs.diagram.write.PackageDiagram;
 import io.github.vrooyenjs.diagram.write.PackageGraph;
 import io.github.vrooyenjs.diagram.write.PackageOverview;
@@ -52,7 +53,10 @@ abstract class DiagramMojo extends AbstractMojo {
             required = true)
     File outputDirectory;
 
-    /** How many types one diagram can have. A larger package is split; 0 for no limit. */
+    /**
+     * How many types of its package one diagram can have. A larger package is split; 0 for no
+     * limit.
+     */
     @Parameter(property = "mermaid-classes.maxTypes", defaultValue = "15")
     int maxTypes = 15;
 
@@ -146,11 +150,12 @@ abstract class DiagramMojo extends AbstractMojo {
                                 Collectors.groupingBy(
                                         JavaType::packageName, TreeMap::new, Collectors.toList()));
         PackageGraph graph = new PackageGraph(packages.keySet(), classes.packageUses());
+        OtherTypes others = new OtherTypes(types, graph);
         Set<String> starts = starts();
         List<DiagramFile> diagrams = new ArrayList<>();
         for (Map.Entry<String, List<JavaType>> entry : packages.entrySet()) {
             List<JavaType> shown = entry.getValue().stream().map(filter::apply).toList();
-            diagrams.add(PackageDiagram.of(entry.getKey(), shown, maxTypes, starts, graph));
+            diagrams.add(PackageDiagram.of(entry.getKey(), shown, maxTypes, starts, others, graph));
         }
         // An overview of one package says nothing.
         if (packages.size() > SINGLE) {
@@ -160,7 +165,7 @@ abstract class DiagramMojo extends AbstractMojo {
             if (starts.remove(type.fullName())) {
                 List<JavaType> all =
                         packages.get(type.packageName()).stream().map(focusFilter::apply).toList();
-                diagrams.add(FocusDiagram.of(type, all, levels, maxTypes));
+                diagrams.add(FocusDiagram.of(type, all, levels, maxTypes, others));
             }
         }
         // A module with no classes gets the settings of its parent too.

@@ -34,8 +34,7 @@ public final class PackageOverview {
         }
         lines.add("").add("The diagram of each package:").add("");
         for (String name : names) {
-            String link = PackageDiagram.fileOf(name).replace(" ", "%20");
-            lines.add("- [" + Names.markdown(graph.labelOf(name)) + "](" + link + ")");
+            lines.add("- " + PackageDiagram.linkTo(name, graph.labelOf(name)));
         }
         return new DiagramFile(FILE, lines.toString(), List.of());
     }

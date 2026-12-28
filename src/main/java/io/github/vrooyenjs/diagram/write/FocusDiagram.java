@@ -11,16 +11,21 @@ public final class FocusDiagram {
     private FocusDiagram() {}
 
     /**
-     * Makes the file. It shows only types of the same package.
+     * Makes the file. It follows the connections in the package. The last level can be a parent or
+     * the type of a field in another package.
      *
      * @param start the type in the middle
      * @param types the types of its package, in the order of the diagram
      * @param levels how many connections to follow from it
-     * @param maxTypes how many types a diagram can have; 0 for no limit
+     * @param maxTypes how many types of the package a diagram can have; 0 for no limit
+     * @param others the types of the other packages
      * @return the file
      */
-    public static DiagramFile of(JavaType start, List<JavaType> types, int levels, int maxTypes) {
-        List<JavaType> near = new TypeGraph(types).near(start.fullName(), levels);
+    public static DiagramFile of(
+            JavaType start, List<JavaType> types, int levels, int maxTypes, OtherTypes others) {
+        TypeGraph graph = new TypeGraph(types);
+        List<JavaType> near = graph.near(start.fullName(), levels);
+        List<JavaType> inner = graph.near(start.fullName(), levels - 1);
         String file = fileOf(start);
         StringJoiner lines = new StringJoiner("\n", "", "\n");
         lines.add(PackageDiagram.MARK)
@@ -28,7 +33,8 @@ public final class FocusDiagram {
                 .add("# Around " + Names.markdown(start.fullName()))
                 .add("");
         lines.add("Levels from this type: " + levels + ".").add("");
-        ClassDiagram.add(near, lines);
+        ClassDiagram.add(near, others.of(inner), others, lines);
+        others.addLinks(inner, lines);
         List<String> warnings =
                 PackageDiagram.isTooLarge(near, maxTypes)
                         ? List.of(
