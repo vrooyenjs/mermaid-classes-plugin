@@ -209,6 +209,55 @@ thead th {
   margin-top: 0.75rem;
 }
 
+/* The comment of a member stays in view, because the lists can be long. */
+#about.of-member {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  max-height: 40vh;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  overflow: auto;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--back);
+}
+
+.of-member #doc {
+  margin-top: 0.25rem;
+}
+
+#member code {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#member span {
+  margin: 0 0.75rem;
+  color: var(--quiet);
+}
+
+#member a {
+  color: var(--accent);
+}
+
+#members .chosen {
+  background: var(--side);
+}
+
+#diagram .own {
+  cursor: pointer;
+}
+
+#diagram .own:hover p {
+  text-decoration: underline;
+}
+
+/* No bold: Mermaid gives each line the width of its normal letters. */
+#diagram .own.chosen p {
+  color: var(--accent);
+}
+
 #doc:empty {
   display: none;
 }

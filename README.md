@@ -224,6 +224,9 @@ The page also shows the Javadoc comments of the type and its members. It lists:
 - The methods that the diagram shows. `methods` and `usualMethods` select them.
 - The values of an enum.
 
+Click a field, a method or a value to see its comment at the top of the page. A click on a method in the
+diagram does the same. The address then also names the member, so you can keep a link to it.
+
 In the type of a field or a method, each type of the project is a link: in `List<Order>`, a click on
 `Order` goes to it. A `{@link}` or `@see` of a comment also goes to the type that it names.
 

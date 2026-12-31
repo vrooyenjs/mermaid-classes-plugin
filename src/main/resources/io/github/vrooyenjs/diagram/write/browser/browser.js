@@ -1,4 +1,5 @@
 // Shows the types of classes.js. The part of the address after # is the full name of the type.
+// For a member, a colon and the member follow it.
 (() => {
   const byId = new Map(project.types.map((type) => [type.id, type]));
   const links = new Map();
@@ -6,6 +7,7 @@
   const dark = matchMedia("(prefers-color-scheme: dark)");
   let draws = 0;
   let scale = 1;
+  let shown = null;
 
   // "strict" keeps scripts out of a diagram. The links still work.
   const setTheme = () =>
@@ -18,9 +20,19 @@
       maxEdges: 100000,
     });
 
-  const linkTo = (id, text) => {
+  // The name of a member, for example find(String). No other member of its type has the same.
+  const keyOf = (member) =>
+    member.name + (member.parameters ? "(" + member.parameters.map(textOf).join(", ") + ")" : "");
+
+  const textOf = (type) =>
+    type.map((part) => (Array.isArray(part) ? part[0] : part)).join("");
+
+  const addressOf = (id, member) =>
+    "#" + encodeURIComponent(id) + (member ? ":" + encodeURIComponent(keyOf(member)) : "");
+
+  const linkTo = (id, text, member) => {
     const link = document.createElement("a");
-    link.href = "#" + encodeURIComponent(id);
+    link.href = addressOf(id, member);
     link.textContent = text;
     return link;
   };
@@ -55,9 +67,12 @@
 
   const selected = () => {
     try {
-      return byId.get(decodeURIComponent(location.hash.slice(1))) ?? project.types[0];
+      const [id, key] = location.hash.slice(1).split(":").map(decodeURIComponent);
+      const type = byId.get(id) ?? project.types[0];
+      const member = [...type.fields, ...type.methods].find((other) => keyOf(other) === key);
+      return { type, member };
     } catch {
-      return project.types[0];
+      return { type: project.types[0] };
     }
   };
 
@@ -105,6 +120,23 @@
     }
   };
 
+  // The picture has a line for each method of its type, in the same order.
+  const addMethodLinks = (type) => {
+    const box = [...element("diagram").querySelectorAll("a")].find(
+      (link) => link.getAttribute("xlink:href") === addressOf(type.id),
+    );
+    box?.querySelectorAll(".methods-group > .label").forEach((line, index) => {
+      const method = type.methods[index];
+      line.classList.add("own");
+      line.dataset.member = keyOf(method);
+      line.addEventListener("click", (event) => {
+        // Without this, the link of the box also counts.
+        event.preventDefault();
+        location.hash = addressOf(type.id, method);
+      });
+    });
+  };
+
   // A drag moves the picture. It must not also count as a click on a type.
   const addDrag = () => {
     const area = element("diagram");
@@ -140,6 +172,7 @@
       (event) => {
         if (moved) {
           event.preventDefault();
+          event.stopPropagation();
           moved = false;
         }
       },
@@ -156,6 +189,8 @@
       // A slow diagram must not replace that of a newer selection.
       if (own === draws) {
         target.innerHTML = svg;
+        addMethodLinks(type);
+        showMember(selected());
         setScale(1);
         goToType(type);
       }
@@ -179,10 +214,11 @@
   };
 
   // A field or a method has one row, and one more for its comment.
-  const rowsOf = (member) => {
+  const rowsOf = (type, member) => {
     const row = document.createElement("tr");
+    row.dataset.member = keyOf(member);
     const name = row.insertCell();
-    name.append(member.name);
+    name.append(linkTo(type.id, member.name, member));
     if (member.parameters) {
       const parameters = member.parameters.flatMap((type) => [", ", ...partsOf(type)]);
       name.append("(", ...parameters.slice(1), ")");
@@ -196,17 +232,18 @@
     }
     const about = document.createElement("tr");
     about.className = "about";
+    about.dataset.member = keyOf(member);
     const cell = about.insertCell();
     cell.colSpan = 3;
     cell.append(docOf(member));
     return [row, about];
   };
 
-  const fillTable = (id, members) => {
+  const fillTable = (type, id, members) => {
     element(id).hidden = members.length === 0;
     element(id)
       .querySelector("tbody")
-      .replaceChildren(...members.flatMap(rowsOf));
+      .replaceChildren(...members.flatMap((member) => rowsOf(type, member)));
   };
 
   const fillMembers = (type) => {
@@ -217,31 +254,61 @@
       .replaceChildren(
         ...values.map((value) => {
           const item = document.createElement("li");
-          item.append(value.name, docOf(value));
+          item.dataset.member = keyOf(value);
+          item.append(linkTo(type.id, value.name, value), docOf(value));
           return item;
         }),
       );
     fillTable(
+      type,
       "fields",
       type.fields.filter((field) => !field.constant),
     );
-    fillTable("methods", type.methods);
+    fillTable(type, "methods", type.methods);
   };
 
+  // Shows the comment of the member, or that of the type if there is no member.
+  const showMember = ({ type, member }) => {
+    const [name, access, back] = element("member").children;
+    element("about").classList.toggle("of-member", member !== undefined);
+    element("member").hidden = member === undefined;
+    if (member) {
+      const result = textOf(member.type);
+      name.textContent = keyOf(member) + (result && ": " + result);
+      access.textContent = member.access;
+      back.href = addressOf(type.id);
+      element("doc").innerHTML = member.doc || "<p>This member has no comment.</p>";
+    } else {
+      element("doc").innerHTML = type.doc;
+    }
+    const key = member && keyOf(member);
+    document.querySelectorAll("[data-member]").forEach((part) => {
+      part.classList.toggle("chosen", part.dataset.member === key);
+    });
+  };
+
+  // A new member of the same type keeps the diagram and the place in the lists.
   const show = () => {
-    const type = selected();
-    document.title = type.name + " - " + project.title;
+    const { type, member } = selected();
+    document.title = (member ? type.name + "." + member.name : type.name) + " - " + project.title;
+    if (type !== shown) {
+      showType(type);
+    }
+    showMember({ type, member });
+  };
+
+  const showType = (type) => {
+    shown = type;
     element("package").textContent = type.package;
     element("name").textContent = type.name;
     element("kind").textContent = type.kind || "Class";
-    element("doc").innerHTML = type.doc;
     fillMembers(type);
     links.forEach((link) => link.removeAttribute("aria-current"));
     const link = links.get(type.id);
     link.setAttribute("aria-current", "page");
     link.closest("details").open = true;
     link.scrollIntoView({ block: "nearest" });
-    return draw(type);
+    draw(type);
   };
 
   // While there is a search, each package with a match is open.
@@ -269,7 +336,7 @@
   element("fit").addEventListener("click", fit);
   element("full").addEventListener("click", () => {
     setScale(1);
-    goToType(selected());
+    goToType(selected().type);
   });
   // Without Ctrl, the wheel scrolls.
   element("diagram").addEventListener(
@@ -287,12 +354,15 @@
   fillTree();
   show();
   addEventListener("hashchange", () => {
+    const before = shown;
     show();
-    element("name").focus();
+    if (shown !== before) {
+      element("name").focus();
+    }
   });
   dark.addEventListener("change", () => {
     setTheme();
-    draw(selected());
+    draw(selected().type);
   });
   element("search").addEventListener("input", search);
   element("search").addEventListener("keydown", (event) => {
