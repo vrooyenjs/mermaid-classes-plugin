@@ -30,7 +30,7 @@ final class FieldReader {
                                 Visibility.of(field.flags()),
                                 field.flags().has(AccessFlag.STATIC),
                                 field.flags().has(AccessFlag.ENUM),
-                                names.partsOf(typeOf(field))))
+                                names.nameOf(typeOf(field))))
                 .toList();
     }
 

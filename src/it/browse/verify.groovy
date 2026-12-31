@@ -12,5 +12,7 @@ assert classes.startsWith('const project = {"title": "Shop \\"1\\"", "types": [\
 assert classes.contains('"id": "shop.Order"')
 assert classes.contains('click other1 href \\"#bank.Money\\"')
 assert classes.contains('{"name": "items", "access": "private", "constant": false, ' +
-        '"type": ["List", "<", ["Item", "shop.Item"], ">"]}')
+        '"type": ["List", "<", ["Item", "shop.Item"], ">"], "doc": "What the customer buys."}')
+// Maven gives the source folder, and the plugin can use the parser of the JDK.
+assert classes.contains('"doc": "An order of a customer. It has a <a href=\\"#shop.Item\\"><code>Item</code></a> or more.')
 assert !new File(basedir, 'docs').exists()

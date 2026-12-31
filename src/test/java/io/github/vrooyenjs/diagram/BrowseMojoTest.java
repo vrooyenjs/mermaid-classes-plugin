@@ -45,12 +45,16 @@ class BrowseMojoTest {
                 .isEqualTo(
                         """
                         const project = {"title": "My \\"shop\\"", "types": [
-                        {"package": "bank", "name": "Money", "id": "bank.Money", "kind": "", \
-                        "fields": [], "diagram": "classDiagram\\n    class Money\\n\
+                        {"package": "bank", "name": "Money", "id": "bank.Money", "kind": "", "doc": "",
+                        "fields": [],
+                        "methods": [],
+                        "diagram": "classDiagram\\n    class Money\\n\
                             click Money href \\"#bank.Money\\""},
-                        {"package": "shop", "name": "Order", "id": "shop.Order", "kind": "", \
+                        {"package": "shop", "name": "Order", "id": "shop.Order", "kind": "", "doc": "",
                         "fields": [{"name": "total", "access": "package", \
-                        "constant": false, "type": [["Money", "bank.Money"]]}], \
+                        "constant": false, "type": [["Money", "bank.Money"]], "doc": ""}],
+                        "methods": [{"name": "pay", "access": "public", "parameters": [], \
+                        "type": [], "doc": ""}],
                         "diagram": "classDiagram\\n    class Order {\\n        +pay()\\n    }\\n\
                             class other1[\\"bank.Money\\"]\\n\
                             style other1 stroke:#999,stroke-dasharray:5\\n\
@@ -101,13 +105,13 @@ class BrowseMojoTest {
                         "fields": [\
                         {"name": "all", "access": "protected static", "constant": false, \
                         "type": ["Map", "<", "String", ", ", "? extends ", \
-                        ["Order", "shop.Order"], "<", "String", ">", "[]", ">"]}, \
+                        ["Order", "shop.Order"], "<", "String", ">", "[]", ">"], "doc": ""}, \
                         {"name": "lines", "access": "public", "constant": false, \
-                        "type": ["List", "<", "? super ", ["Line", "shop.Order"], ">"]}, \
+                        "type": ["List", "<", "? super ", ["Line", "shop.Order"], ">"], "doc": ""}, \
                         {"name": "counts", "access": "private", "constant": false, \
-                        "type": ["int", "[]"]}, \
+                        "type": ["int", "[]"], "doc": ""}, \
                         {"name": "any", "access": "package", "constant": false, \
-                        "type": ["List", "<", "?", ">"]}]\
+                        "type": ["List", "<", "?", ">"], "doc": ""}]\
                         """);
     }
 
@@ -126,15 +130,9 @@ class BrowseMojoTest {
     void levelsSaysHowFarADiagramGoes() throws IOException, MojoExecutionException {
         sources.add(FILE, "class A { B b; } class B { C c; } class C {}");
 
-        assertThat(classes().lines().filter(line -> line.contains("\"id\": \"A\"")))
-                .singleElement()
-                .asString()
-                .doesNotContain("class C");
+        assertThat(firstDiagram(classes())).contains("class B").doesNotContain("class C\\n");
         goal.levels = 2;
-        goal.execute();
-        assertThat(goal.browserDirectory.toPath().resolve("classes.js"))
-                .content()
-                .containsPattern("\"id\": \"A\".*class C");
+        assertThat(firstDiagram(classes())).contains("class C\\n");
     }
 
     @Test
@@ -180,5 +178,13 @@ class BrowseMojoTest {
         sources.compile(goal.classesDirectory.toPath());
         goal.execute();
         return Files.readString(goal.browserDirectory.toPath().resolve("classes.js"));
+    }
+
+    /** Finds the diagram of the first type. */
+    private static String firstDiagram(String classes) {
+        return classes.lines()
+                .filter(line -> line.startsWith("\"diagram\""))
+                .findFirst()
+                .orElseThrow();
     }
 }

@@ -4,7 +4,6 @@ import java.lang.classfile.Signature;
 import java.lang.constant.ClassDesc;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /** Writes the type of a field or a method for a reader, without its package. */
 final class TypeWriter {
@@ -22,25 +21,15 @@ final class TypeWriter {
     }
 
     /**
-     * Writes a type as one text.
+     * Writes a type.
      *
      * @param signature the type
-     * @return for example {@code Map<String, Order[]>}
+     * @return its name
      */
-    String textOf(Signature signature) {
-        return partsOf(signature).stream().map(NamePart::text).collect(Collectors.joining());
-    }
-
-    /**
-     * Writes a type in parts, so that each class in it can be a link.
-     *
-     * @param signature the type
-     * @return the parts
-     */
-    List<NamePart> partsOf(Signature signature) {
+    TypeName nameOf(Signature signature) {
         List<NamePart> parts = new ArrayList<>();
         add(signature, parts);
-        return parts;
+        return new TypeName(parts);
     }
 
     /**

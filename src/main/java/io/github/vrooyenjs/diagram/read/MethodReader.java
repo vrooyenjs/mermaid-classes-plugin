@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Reads the methods of one compiled class. */
 final class MethodReader {
@@ -82,8 +83,8 @@ final class MethodReader {
                 Comparator.comparing(
                                 (JavaMethod method) -> method.role() != MethodRole.CONSTRUCTORS)
                         .thenComparing(JavaMethod::name)
-                        .thenComparing(method -> String.join(",", method.parameters()))
-                        .thenComparing(JavaMethod::result));
+                        .thenComparing(method -> textOf(method.parameters()))
+                        .thenComparing(method -> method.result().text()));
         return methods;
     }
 
@@ -98,21 +99,30 @@ final class MethodReader {
                 method.findAttribute(Attributes.signature())
                         .map(attribute -> attribute.asMethodSignature())
                         .orElseGet(() -> MethodSignature.of(method.methodTypeSymbol()));
-        List<String> parameters = signature.arguments().stream().map(names::textOf).toList();
-        String result = names.textOf(signature.result());
+        List<TypeName> parameters = signature.arguments().stream().map(names::nameOf).toList();
+        TypeName result = names.nameOf(signature.result());
+        boolean isVoid = VOID.equals(result.text());
         boolean constructor = method.methodName().equalsString(ConstantDescs.INIT_NAME);
         String name = constructor ? type : method.methodName().stringValue();
         boolean isStatic = method.flags().has(AccessFlag.STATIC);
         return new JavaMethod(
                 name,
                 Visibility.of(method.flags()),
-                constructor
-                        ? MethodRole.CONSTRUCTORS
-                        : roleOf(name, parameters, VOID.equals(result), isStatic),
+                constructor ? MethodRole.CONSTRUCTORS : roleOf(name, parameters, isVoid, isStatic),
                 isStatic,
                 method.flags().has(AccessFlag.ABSTRACT),
                 parameters,
-                VOID.equals(result) ? "" : result);
+                isVoid ? new TypeName(List.of()) : result);
+    }
+
+    /**
+     * Writes the parameters of a method.
+     *
+     * @param parameters their types
+     * @return the types with a comma between them
+     */
+    private static String textOf(List<TypeName> parameters) {
+        return parameters.stream().map(TypeName::text).collect(Collectors.joining(","));
     }
 
     /**
@@ -125,8 +135,8 @@ final class MethodReader {
      * @return the role
      */
     private MethodRole roleOf(
-            String name, List<String> parameters, boolean isVoid, boolean isStatic) {
-        String call = name + "(" + String.join(",", parameters) + ")";
+            String name, List<TypeName> parameters, boolean isVoid, boolean isStatic) {
+        String call = name + "(" + textOf(parameters) + ")";
         if (isStatic) {
             return kind == TypeKind.ENUM && ENUM_METHODS.contains(call)
                     ? MethodRole.ENUM

@@ -69,33 +69,65 @@
   };
 
   // A part of a type is a text, or a pair of a text and the full name of a type to go to.
-  const rowOf = (field) => {
-    const row = document.createElement("tr");
-    const type = document.createElement("td");
-    type.append(
-      ...field.type.map((part) => (Array.isArray(part) ? linkTo(part[1], part[0]) : part)),
-    );
-    row.insertCell().textContent = field.name;
-    row.append(type);
-    row.insertCell().textContent = field.access;
-    return row;
+  const partsOf = (type) =>
+    type.map((part) => (Array.isArray(part) ? linkTo(part[1], part[0]) : part));
+
+  // The plugin makes this HTML, and leaves out each element that it does not know.
+  const docOf = (member) => {
+    const doc = document.createElement("div");
+    doc.className = "doc";
+    doc.innerHTML = member.doc;
+    return doc;
   };
 
-  const fillFields = (type) => {
+  // A field or a method has one row, and one more for its comment.
+  const rowsOf = (member) => {
+    const row = document.createElement("tr");
+    const name = row.insertCell();
+    name.append(member.name);
+    if (member.parameters) {
+      const parameters = member.parameters.flatMap((type) => [", ", ...partsOf(type)]);
+      name.append("(", ...parameters.slice(1), ")");
+    }
+    row.insertCell().append(...partsOf(member.type));
+    const access = row.insertCell();
+    access.className = "access";
+    access.textContent = member.access;
+    if (!member.doc) {
+      return [row];
+    }
+    const about = document.createElement("tr");
+    about.className = "about";
+    const cell = about.insertCell();
+    cell.colSpan = 3;
+    cell.append(docOf(member));
+    return [row, about];
+  };
+
+  const fillTable = (id, members) => {
+    element(id).hidden = members.length === 0;
+    element(id)
+      .querySelector("tbody")
+      .replaceChildren(...members.flatMap(rowsOf));
+  };
+
+  const fillMembers = (type) => {
     const values = type.fields.filter((field) => field.constant);
-    const fields = type.fields.filter((field) => !field.constant);
     element("values").hidden = values.length === 0;
-    element("fields").hidden = fields.length === 0;
     element("values")
       .querySelector("ul")
       .replaceChildren(
         ...values.map((value) => {
           const item = document.createElement("li");
-          item.textContent = value.name;
+          item.append(value.name, docOf(value));
           return item;
         }),
       );
-    element("fields").querySelector("tbody").replaceChildren(...fields.map(rowOf));
+    fillTable(
+      "fields",
+      type.fields.filter((field) => !field.constant),
+    );
+    fillTable("methods", type.methods);
   };
 
   const show = () => {
@@ -104,7 +136,8 @@
     element("package").textContent = type.package;
     element("name").textContent = type.name;
     element("kind").textContent = type.kind || "Class";
-    fillFields(type);
+    element("doc").innerHTML = type.doc;
+    fillMembers(type);
     links.forEach((link) => link.removeAttribute("aria-current"));
     const link = links.get(type.id);
     link.setAttribute("aria-current", "page");

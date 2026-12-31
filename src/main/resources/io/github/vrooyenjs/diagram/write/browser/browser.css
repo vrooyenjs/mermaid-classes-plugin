@@ -117,12 +117,17 @@ h2 {
   overflow: auto;
 }
 
-#members ul {
-  margin: 0 0 1.5rem;
+#members section {
+  margin-bottom: 1.5rem;
+}
+
+#values > ul {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
+main .doc a,
 #members a {
   color: var(--accent);
 }
@@ -135,20 +140,69 @@ table {
 th,
 td {
   padding: 0.35rem 1rem 0.35rem 0;
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
   text-align: left;
   vertical-align: baseline;
+  overflow-wrap: anywhere;
+}
+
+thead th {
+  border-top: 0;
+}
+
+#members tr.about > td {
+  padding-top: 0;
+  border-top: 0;
+  color: inherit;
+}
+
+#doc {
+  max-width: 48rem;
+  margin-top: 0.75rem;
+}
+
+#doc:empty {
+  display: none;
+}
+
+.doc p,
+.doc ul,
+.doc ol,
+.doc dl,
+.doc pre {
+  margin: 0.5rem 0 0;
+}
+
+.doc dt {
+  margin-top: 0.4rem;
+  color: var(--quiet);
+}
+
+.doc dd {
+  margin-left: 1rem;
+}
+
+.doc pre {
+  overflow: auto;
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+  background: var(--side);
+}
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.92em;
 }
 
 th,
-td:last-child {
+td.access {
   color: var(--quiet);
   font-weight: normal;
 }
 
 @media (min-width: 75rem) {
   #content {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
   }
 }
 

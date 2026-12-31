@@ -4,12 +4,14 @@ import io.github.vrooyenjs.diagram.read.JavaMethod;
 import io.github.vrooyenjs.diagram.read.JavaType;
 import io.github.vrooyenjs.diagram.read.Relation;
 import io.github.vrooyenjs.diagram.read.RelationKind;
+import io.github.vrooyenjs.diagram.read.TypeName;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
+import java.util.stream.Collectors;
 
 /** One Mermaid class diagram. */
 final class ClassDiagram {
@@ -98,12 +100,15 @@ final class ClassDiagram {
      * @return for example {@code +find(String) Order$}
      */
     private static String textOf(JavaMethod method) {
-        String result = method.result().isEmpty() ? "" : " " + Names.label(method.result());
+        String type = method.result().text();
+        String result = type.isEmpty() ? "" : " " + Names.label(type);
+        String parameters =
+                method.parameters().stream().map(TypeName::text).collect(Collectors.joining(", "));
         String end = method.isStatic() ? "$" : method.isAbstract() ? "*" : "";
         return method.visibility().sign()
                 + Names.label(method.name())
                 + "("
-                + Names.label(String.join(", ", method.parameters()))
+                + Names.label(parameters)
                 + ")"
                 + result
                 + end;

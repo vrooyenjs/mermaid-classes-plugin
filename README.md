@@ -213,8 +213,18 @@ The page has a list of the packages and their types, with a search. For the sele
 diagram of the types near it. A click on a type goes to that type, also in another package. The Back
 button goes back, and the address of the page names the type.
 
-The page also lists all fields of the type, with who can use them. In the type of a field, each type of
-the project is a link: in `List<Order>`, a click on `Order` goes to it. An enum shows its values.
+The page also shows the Javadoc comments of the type and its members. It lists:
+
+- All fields, with who can use them.
+- The methods that the diagram shows. `methods` and `usualMethods` select them.
+- The values of an enum.
+
+In the type of a field or a method, each type of the project is a link: in `List<Order>`, a click on
+`Order` goes to it. A `{@link}` or `@see` of a comment also goes to the type that it names.
+
+The plugin reads the comments from the source files of the project. The page shows the usual elements of
+HTML, but no picture and no style. Of a Markdown comment it shows the paragraphs, the code and the
+`{@link}`, and the rest as plain text. A method does not get the comment of the method that it overrides.
 
 The page works without a network and without a server, because the folder also has a copy of Mermaid.
 To give the page to someone, give the whole folder.
