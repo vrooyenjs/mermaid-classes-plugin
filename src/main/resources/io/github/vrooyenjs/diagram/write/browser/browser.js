@@ -450,7 +450,8 @@
       divider.ariaValueNow = size;
       const button = element(id + "-button");
       button.ariaExpanded = isOpen(id);
-      button.textContent = (isOpen(id) ? "Hide " : "Show ") + (id === "list" ? "list" : "details");
+      button.title = (isOpen(id) ? "Hide the " : "Show the ") + (id === "list" ? "list" : "details");
+      button.ariaLabel = button.title;
       space = innerWidth - smallestMiddle - size;
     }
     // What is in the middle of the diagram stays there.

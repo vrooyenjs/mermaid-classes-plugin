@@ -211,8 +211,8 @@ mvn process-classes mermaid-classes:browse
 
 The page has three panels, and each scrolls by itself. The list is on the left, the diagram is in the
 middle, and the details of the selected type are on the right. Drag the line between two panels to change
-their sizes, or select the line and use the arrow keys. A button hides or shows the list, and another one
-the details. The web browser keeps these choices. In a narrow window, the panels are under each other.
+their sizes, or select the line and use the arrow keys. The small arrow on the line hides the panel, and
+then shows it again. The web browser keeps these choices. In a narrow window, the panels are under each other.
 
 The list has the packages and their types, with a search. It leaves out the start that all
 packages share. For the selected type it shows a

@@ -45,8 +45,13 @@ aside {
   padding: 1rem;
 }
 
+.edge {
+  position: relative;
+}
+
 .divider {
   width: 7px;
+  height: 100%;
   border: solid var(--back);
   border-width: 0 3px;
   background: var(--line);
@@ -55,11 +60,11 @@ aside {
   user-select: none;
 }
 
-#list-divider {
+#list-edge {
   grid-column: 2;
 }
 
-#docs-divider {
+#docs-edge {
   grid-column: 4;
 }
 
@@ -70,16 +75,66 @@ aside {
   background: var(--accent);
 }
 
-header {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-  margin-bottom: 1rem;
+/* The tab is on the side of the diagram, in the empty space around it. */
+.tab {
+  --turn: 0deg;
+  --over: 4px;
+  display: grid;
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - 1.75rem);
+  width: 14px;
+  height: 3.5rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: var(--side);
+  color: var(--quiet);
+  cursor: pointer;
 }
 
-header > div {
-  flex: 1;
-  min-width: 0;
+#list-button {
+  left: calc(100% - var(--over));
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+}
+
+#docs-button {
+  right: calc(100% - var(--over));
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+}
+
+.tab:hover,
+.tab:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  background: var(--accent);
+  color: var(--back);
+}
+
+/* An arrow to the left, before it turns. It shows where the panel goes. */
+.tab::before {
+  width: 6px;
+  height: 6px;
+  border: solid;
+  border-width: 0 0 2px 2px;
+  content: "";
+  transform: rotate(calc(45deg + var(--turn)));
+}
+
+#list-button[aria-expanded="false"],
+#docs-button[aria-expanded="true"] {
+  --turn: 180deg;
+}
+
+/* Without its panel, the tab is at the edge of the window, and must not go over it. */
+.tab[aria-expanded="false"] {
+  --over: 0px;
+}
+
+header {
+  margin-bottom: 1rem;
   overflow-wrap: anywhere;
 }
 
@@ -377,6 +432,21 @@ td.access {
 
   .divider {
     display: none;
+  }
+
+  /* The panels go up and down here, so the arrows do too. */
+  #list-button,
+  #docs-button {
+    position: static;
+    width: 3.5rem;
+    height: 1.25rem;
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+
+  .tab::before {
+    transform: rotate(calc(135deg + var(--turn)));
   }
 
   #diagram {

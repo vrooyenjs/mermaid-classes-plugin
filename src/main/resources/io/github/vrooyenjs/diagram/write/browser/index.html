@@ -15,16 +15,15 @@
   <p id="prefix"></p>
   <div id="packages"></div>
 </nav>
-<div class="divider" id="list-divider" role="separator" aria-orientation="vertical" aria-label="Size of the list" aria-controls="list" tabindex="0"></div>
+<div class="edge" id="list-edge">
+  <div class="divider" id="list-divider" role="separator" aria-orientation="vertical" aria-label="Size of the list" aria-controls="list" tabindex="0"></div>
+  <button type="button" class="tab" id="list-button" aria-controls="list"></button>
+</div>
 <main>
   <header>
-    <button type="button" id="list-button" aria-controls="list">Hide list</button>
-    <div>
-      <p id="package"></p>
-      <h1 id="name" tabindex="-1"></h1>
-      <p id="kind"></p>
-    </div>
-    <button type="button" id="docs-button" aria-controls="docs">Hide details</button>
+    <p id="package"></p>
+    <h1 id="name" tabindex="-1"></h1>
+    <p id="kind"></p>
   </header>
   <div id="zoom" role="group" aria-label="Zoom">
     <button type="button" id="smaller" aria-label="Zoom out">&minus;</button>
@@ -39,7 +38,10 @@
     <ul></ul>
   </section>
 </main>
-<div class="divider" id="docs-divider" role="separator" aria-orientation="vertical" aria-label="Size of the details" aria-controls="docs" tabindex="0"></div>
+<div class="edge" id="docs-edge">
+  <div class="divider" id="docs-divider" role="separator" aria-orientation="vertical" aria-label="Size of the details" aria-controls="docs" tabindex="0"></div>
+  <button type="button" class="tab" id="docs-button" aria-controls="docs"></button>
+</div>
 <aside id="docs" aria-label="Details">
   <div id="about" aria-live="polite">
     <p id="member" hidden><code></code> <span></span> <a>Back to the type</a></p>
