@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classes</title>
+<link rel="stylesheet" href="browser.css">
+</head>
+<body>
+<nav aria-label="Classes">
+  <p id="project"></p>
+  <input id="search" type="search" placeholder="Search" aria-label="Search the classes" autocomplete="off">
+  <p id="nothing" role="status" hidden>No class has this name.</p>
+  <div id="packages"></div>
+</nav>
+<main>
+  <p id="package"></p>
+  <h1 id="name" tabindex="-1"></h1>
+  <p id="kind"></p>
+  <div id="diagram"></div>
+</main>
+<script src="mermaid.min.js"></script>
+<script src="classes.js"></script>
+<script src="browser.js"></script>
+</body>
+</html>

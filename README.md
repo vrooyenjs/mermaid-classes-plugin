@@ -6,7 +6,8 @@
 A Maven plugin that draws the classes of a project. Its `generate` goal writes one Markdown file for
 each package, with a [Mermaid](https://mermaid.js.org/syntax/classDiagram.html) class diagram. GitHub
 shows such a diagram as a picture. The diagrams use the syntax of the latest Mermaid. The `check` goal
-fails the build when a file is out of date.
+fails the build when a file is out of date. The `browse` goal writes an [HTML page](#browse-the-classes)
+to go from class to class.
 
 ## What a diagram shows
 
@@ -200,6 +201,25 @@ picture shows its real name.
 
 The plugin reads the compiled classes and never runs them. The same classes always give the same text.
 
+## Browse the classes
+
+The `browse` goal writes a page to `target/class-browser`. Open its `index.html` in a web browser:
+
+```
+mvn process-classes mermaid-classes:browse
+```
+
+The page has a list of the packages and their types, with a search. For the selected type it shows a
+diagram of the types near it. A click on a type goes to that type, also in another package. The Back
+button goes back, and the address of the page names the type.
+
+The page works without a network and without a server, because the folder also has a copy of Mermaid.
+To give the page to someone, give the whole folder.
+
+The diagrams use the settings for a focused diagram: `levels`, `focusRelations`, `methods` and
+`usualMethods`. `nestedTypes`, `includes` and `excludes` select the types. In a project with modules,
+each module gets a page of its own.
+
 ## Use
 
 It needs Java 25 or newer to run Maven. The build here runs on Maven 3.9.
@@ -244,11 +264,14 @@ It names each file. This command corrects them:
 mvn process-classes mermaid-classes:generate
 ```
 
-Use one goal in a build. With `generate`, each build updates the files. With `check`, you update them
+**`browse`** runs in the phase `process-classes`. It writes the page to [browse the
+classes](#browse-the-classes). `check` does not look at the page.
+
+Use `generate` or `check` in a build, and not both. With `generate`, each build updates the files. With `check`, you update them
 with the command, and the build says when you forget. `check` after `generate` always passes.
 
 The command does not read the `<configuration>` of an `<execution>`. Put your settings in the
-`<configuration>` of the `<plugin>`, so that both goals use them.
+`<configuration>` of the `<plugin>`, so that all goals use them.
 
 ## Projects with modules
 
@@ -265,6 +288,7 @@ parent without classes gets none.
 | Setting | Property | Default | What it does |
 |---------|----------|---------|--------------|
 | `outputDirectory` | `mermaid-classes.outputDirectory` | `docs/diagrams` | The folder for the diagrams. |
+| `browserDirectory` | `mermaid-classes.browserDirectory` | `target/class-browser` | The folder for the page of `browse`. |
 | `classesDirectory` | none | `target/classes` | The compiled classes to read. |
 | `maxTypes` | `mermaid-classes.maxTypes` | `15` | How many types of its package one diagram can have. `0` is no limit. |
 | `maxPackages` | `mermaid-classes.maxPackages` | `15` | How many packages the overview can show. `0` is no limit. |
@@ -277,7 +301,7 @@ parent without classes gets none.
 | `nestedTypes` | `mermaid-classes.nestedTypes` | `variants` | The nested types to show: `variants` of a sealed type, `all` or `none`. |
 | `includes` | `mermaid-classes.includes` | all | The only packages and types to show. |
 | `excludes` | `mermaid-classes.excludes` | none | The packages and types to leave out. |
-| `skip` | `mermaid-classes.skip` | `false` | `true` skips both goals. |
+| `skip` | `mermaid-classes.skip` | `false` | `true` skips each goal. |
 
 ## Build from source
 

@@ -11,11 +11,26 @@ import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
 
-/** One Mermaid class diagram, as a code block of Markdown. */
+/** One Mermaid class diagram. */
 final class ClassDiagram {
 
     /** Not used: this class has only static methods. */
     private ClassDiagram() {}
+
+    /**
+     * Adds the diagram as a code block of Markdown.
+     *
+     * @param types the types of the package, in the order of the diagram
+     * @param near the types of other packages to show
+     * @param others the names of those types
+     * @param lines gets the lines
+     */
+    static void add(
+            List<JavaType> types, List<JavaType> near, OtherTypes others, StringJoiner lines) {
+        lines.add("```mermaid");
+        draw(types, near, others, lines);
+        lines.add("```");
+    }
 
     /**
      * Adds the diagram. It shows only relations from the types of the package. A type with an
@@ -26,10 +41,10 @@ final class ClassDiagram {
      * @param near the types of other packages to show
      * @param others the names of those types
      * @param lines gets the lines
+     * @return the names in the diagram, by the full names of the types
      */
-    static void add(
+    static Map<String, String> draw(
             List<JavaType> types, List<JavaType> near, OtherTypes others, StringJoiner lines) {
-        lines.add("```mermaid");
         lines.add("classDiagram");
         Map<String, String> ids = new HashMap<>();
         int unusual = 0;
@@ -73,7 +88,7 @@ final class ClassDiagram {
         for (JavaType type : types) {
             addRelations(type, ids, outside, lines);
         }
-        lines.add("```");
+        return ids;
     }
 
     /**
