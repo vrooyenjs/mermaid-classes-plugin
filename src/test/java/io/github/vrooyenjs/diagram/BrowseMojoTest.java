@@ -45,12 +45,12 @@ class BrowseMojoTest {
                 .isEqualTo(
                         """
                         const project = {"title": "My \\"shop\\"", "types": [
-                        {"package": "bank", "name": "Money", "id": "bank.Money", "kind": "", "doc": "",
+                        {"package": "bank", "label": "bank", "name": "Money", "id": "bank.Money", "kind": "", "doc": "",
                         "fields": [],
                         "methods": [],
                         "diagram": "classDiagram\\n    class Money\\n\
                             click Money href \\"#bank.Money\\""},
-                        {"package": "shop", "name": "Order", "id": "shop.Order", "kind": "", "doc": "",
+                        {"package": "shop", "label": "shop", "name": "Order", "id": "shop.Order", "kind": "", "doc": "",
                         "fields": [{"name": "total", "access": "package", \
                         "constant": false, "type": [["Money", "bank.Money"]], "doc": ""}],
                         "methods": [{"name": "pay", "access": "public", "parameters": [], \
@@ -124,6 +124,16 @@ class BrowseMojoTest {
                 .contains(
                         "{\"name\": \"USUAL\", \"access\": \"package static\", \"constant\": false")
                 .doesNotContain("$VALUES");
+    }
+
+    @Test
+    void aLabelLeavesOutTheStartThatAllPackagesShare() throws IOException, MojoExecutionException {
+        sources.add("org/shop/cart/Line.java", "package org.shop.cart; class Line {}");
+        sources.add("org/shop/Order.java", "package org.shop; class Order {}");
+
+        assertThat(classes())
+                .contains("\"package\": \"org.shop\", \"label\": \"shop\"")
+                .contains("\"package\": \"org.shop.cart\", \"label\": \"shop.cart\"");
     }
 
     @Test

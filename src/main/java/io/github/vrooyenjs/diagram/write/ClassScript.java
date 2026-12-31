@@ -42,13 +42,16 @@ final class ClassScript {
      * Writes a type.
      *
      * @param type the type
+     * @param label the name of its package, without the start that all packages share
      * @param diagram the text of its diagram
      * @return the object
      */
-    String of(JavaType type, String diagram) {
+    String of(JavaType type, String label, String diagram) {
         String id = type.fullName();
         return "{\"package\": "
                 + quote(PackageDiagram.titleOf(type.packageName()))
+                + ", \"label\": "
+                + quote(label)
                 + ", \"name\": "
                 + quote(type.name())
                 + ", \"id\": "

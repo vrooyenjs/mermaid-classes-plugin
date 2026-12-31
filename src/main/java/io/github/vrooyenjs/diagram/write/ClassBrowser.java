@@ -73,7 +73,8 @@ public final class ClassBrowser {
                         .collect(
                                 Collectors.groupingBy(
                                         JavaType::packageName, TreeMap::new, Collectors.toList()));
-        OtherTypes others = new OtherTypes(types, new PackageGraph(packages.keySet(), Map.of()));
+        PackageGraph names = new PackageGraph(packages.keySet(), Map.of());
+        OtherTypes others = new OtherTypes(types, names);
         ClassScript script =
                 new ClassScript(
                         types.stream()
@@ -84,7 +85,9 @@ public final class ClassBrowser {
         packages.forEach((name, own) -> {
             TypeGraph graph = new TypeGraph(own);
             for (JavaType type : own) {
-                all.add(script.of(type, diagramOf(type, graph, levels, others)));
+                all.add(
+                        script.of(
+                                type, names.labelOf(name), diagramOf(type, graph, levels, others)));
             }
         });
         return "const project = {\"title\": "

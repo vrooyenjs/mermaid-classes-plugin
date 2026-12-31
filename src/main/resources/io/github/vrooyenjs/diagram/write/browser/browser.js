@@ -32,7 +32,8 @@
         const group = document.createElement("details");
         const summary = document.createElement("summary");
         const list = document.createElement("ul");
-        summary.textContent = type.package;
+        summary.textContent = type.label;
+        summary.title = type.package;
         group.append(summary, list);
         element("packages").append(group);
         lists.set(type.package, list);
@@ -43,6 +44,13 @@
       lists.get(type.package).append(item);
       links.set(type.id, link);
     }
+  };
+
+  // The list leaves out the start that all packages share, so this line says it.
+  const showPrefix = () => {
+    const { package: name, label } = project.types[0];
+    const prefix = name.slice(0, name.length - label.length);
+    element("prefix").textContent = prefix && "Each package starts with " + prefix;
   };
 
   const selected = () => {
@@ -275,6 +283,7 @@
     { passive: false },
   );
   element("project").textContent = project.title;
+  showPrefix();
   fillTree();
   show();
   addEventListener("hashchange", () => {

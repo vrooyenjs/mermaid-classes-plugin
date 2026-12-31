@@ -209,7 +209,8 @@ The `browse` goal writes a page to `target/class-browser`. Open its `index.html`
 mvn process-classes mermaid-classes:browse
 ```
 
-The page has a list of the packages and their types, with a search. For the selected type it shows a
+The page has a list of the packages and their types, with a search. The list leaves out the start that all
+packages share. For the selected type it shows a
 diagram of the types near it. Only the selected type has its methods in the diagram, which keeps the
 diagram small. A click on a type goes to that type, also in another package. The Back
 button goes back, and the address of the page names the type.

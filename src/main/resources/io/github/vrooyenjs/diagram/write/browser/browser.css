@@ -55,14 +55,27 @@ p {
 }
 
 #nothing,
+#prefix,
 #package,
 #kind {
   color: var(--quiet);
 }
 
+#prefix {
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+#prefix:empty {
+  display: none;
+}
+
 summary {
+  margin-left: 1rem;
   padding: 0.2rem 0;
   cursor: pointer;
+  list-style-position: outside;
   overflow-wrap: anywhere;
 }
 
