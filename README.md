@@ -241,7 +241,7 @@ It needs Java 25 or newer to run Maven. The build here runs on Maven 3.9.
 <plugin>
   <groupId>io.github.vrooyenjs</groupId>
   <artifactId>mermaid-classes-maven-plugin</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <executions>
     <execution>
       <goals>
@@ -255,7 +255,7 @@ It needs Java 25 or newer to run Maven. The build here runs on Maven 3.9.
 To try it without a change to the POM, use the full name of the plugin:
 
 ```
-mvn compile io.github.vrooyenjs:mermaid-classes-maven-plugin:1.0.0:generate "-Dmermaid-classes.outputDirectory=target/diagrams"
+mvn compile io.github.vrooyenjs:mermaid-classes-maven-plugin:1.1.0:generate "-Dmermaid-classes.outputDirectory=target/diagrams"
 ```
 
 ## Goals
