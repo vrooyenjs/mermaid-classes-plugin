@@ -176,13 +176,27 @@
     }
   };
 
-  // The picture has a line for each method of its type, in the same order.
+  const isPrivate = (member) => member.access.startsWith("private");
+
+  const isVisible = (member) => element("private").control.checked || !isPrivate(member);
+
+  // Only the methods of the type itself have eight spaces before them, in the order of the list.
+  const diagramOf = (type) => {
+    let index = 0;
+    return type.diagram
+      .split("\n")
+      .filter((line) => !line.startsWith(" ".repeat(8)) || isVisible(type.methods[index++]))
+      .join("\n");
+  };
+
+  // The picture has a line for each visible method of its type, in the same order.
   const addMethodLinks = (type) => {
+    const methods = type.methods.filter(isVisible);
     const box = [...element("diagram").querySelectorAll("a")].find(
       (link) => link.getAttribute("xlink:href") === addressOf(type.id),
     );
     box?.querySelectorAll(".methods-group > .label").forEach((line, index) => {
-      const method = type.methods[index];
+      const method = methods[index];
       line.classList.add("own");
       line.dataset.member = keyOf(method);
       line.addEventListener("click", (event) => {
@@ -241,7 +255,7 @@
     const own = draws;
     const target = element("diagram");
     try {
-      const { svg } = await mermaid.render("diagram" + own, type.diagram);
+      const { svg } = await mermaid.render("diagram" + own, diagramOf(type));
       // A slow diagram must not replace that of a newer selection.
       if (own === draws) {
         target.innerHTML = svg;
@@ -318,9 +332,9 @@
     fillTable(
       type,
       "fields",
-      type.fields.filter((field) => !field.constant),
+      type.fields.filter((field) => !field.constant && isVisible(field)),
     );
-    fillTable(type, "methods", type.methods);
+    fillTable(type, "methods", type.methods.filter(isVisible));
   };
 
   // Shows the comment of the member, or that of the type if there is no member.
@@ -386,7 +400,31 @@
     element("nothing").hidden = found > 0;
   };
 
+  // A web browser can refuse to keep a value for a page on a disk. The switch then starts as on.
+  const addPrivateSwitch = () => {
+    const box = element("private").control;
+    const key = "mermaid-classes.showPrivate";
+    try {
+      box.checked = localStorage.getItem(key) !== "false";
+    } catch {
+      box.checked = true;
+    }
+    box.addEventListener("change", () => {
+      try {
+        localStorage.setItem(key, box.checked);
+      } catch {
+        // The switch still works for this visit.
+      }
+      fillMembers(shown);
+      showMember(selected());
+      if (shown.methods.some(isPrivate)) {
+        draw(shown);
+      }
+    });
+  };
+
   setTheme();
+  addPrivateSwitch();
   addDrag();
   element("smaller").addEventListener("click", () => setScale(scale / 1.25));
   element("larger").addEventListener("click", () => setScale(scale * 1.25));

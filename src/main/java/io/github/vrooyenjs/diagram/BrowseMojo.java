@@ -60,7 +60,8 @@ public class BrowseMojo extends ClassesMojo {
             return;
         }
         try {
-            TypeFilter filter = focusFilter();
+            // The page itself has a switch for the private members.
+            TypeFilter filter = focusFilter(List.of("all"));
             List<JavaType> types = classes().types().stream().map(filter::apply).toList();
             if (types.isEmpty()) {
                 getLog().info("No classes to browse in " + classesDirectory + ".");

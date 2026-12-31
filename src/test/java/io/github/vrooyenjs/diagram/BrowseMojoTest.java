@@ -149,6 +149,13 @@ class BrowseMojoTest {
     }
 
     @Test
+    void hasTheMethodsOfEachVisibility() throws IOException, MojoExecutionException {
+        sources.add(FILE, "class A { private void a() {} void b() {} protected void c() {} }");
+
+        assertThat(classes()).contains("\"access\": \"private\"", "        -a()\\n        ~b()");
+    }
+
+    @Test
     void onlyTheTypeItselfShowsItsMethods() throws IOException, MojoExecutionException {
         sources.add(FILE, "class A { B b; public void a() {} } class B { public void b() {} }");
 

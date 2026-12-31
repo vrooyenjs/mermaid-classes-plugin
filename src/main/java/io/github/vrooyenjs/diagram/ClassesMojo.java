@@ -26,10 +26,6 @@ abstract class ClassesMojo extends AbstractMojo {
     @Parameter(property = "mermaid-classes.levels", defaultValue = "1")
     int levels = 1;
 
-    /** The methods to show: {@code public}, {@code protected}, {@code package}, {@code private}. */
-    @Parameter(property = "mermaid-classes.methods", defaultValue = "public")
-    List<String> methods = List.of("public");
-
     /**
      * The usual methods to show too: {@code constructors}, {@code accessors}, {@code object},
      * {@code enum}.
@@ -79,10 +75,11 @@ abstract class ClassesMojo extends AbstractMojo {
     /**
      * Makes the filter for a diagram of the types near a class. It also checks {@code levels}.
      *
+     * @param methods the methods to show, in the words of the setting {@code methods}
      * @return the filter
      * @throws MojoExecutionException if a setting is wrong
      */
-    TypeFilter focusFilter() throws MojoExecutionException {
+    TypeFilter focusFilter(List<String> methods) throws MojoExecutionException {
         if (levels <= 0) {
             throw new MojoExecutionException("levels is " + levels + ". Use 1 or more.");
         }

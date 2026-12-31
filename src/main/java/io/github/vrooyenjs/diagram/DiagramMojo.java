@@ -58,6 +58,10 @@ abstract class DiagramMojo extends ClassesMojo {
     @Parameter(property = "mermaid-classes.focus")
     List<String> focus;
 
+    /** The methods to show: {@code public}, {@code protected}, {@code package}, {@code private}. */
+    @Parameter(property = "mermaid-classes.methods", defaultValue = "public")
+    List<String> methods = List.of("public");
+
     /**
      * The relations that the diagram of a package shows: {@code inheritance}, {@code realization},
      * {@code composition}, {@code aggregation}, {@code association}, {@code dependency}.
@@ -85,7 +89,7 @@ abstract class DiagramMojo extends ClassesMojo {
         if (maxPackages < 0) {
             throw new MojoExecutionException("maxPackages is " + maxPackages + ". Use 0 or more.");
         }
-        TypeFilter focusFilter = focusFilter();
+        TypeFilter focusFilter = focusFilter(methods);
         ProjectClasses classes = classes();
         TypeFilter filter = TypeFilter.parse(methods, usualMethods, "relations", relations);
         List<JavaType> types = classes.types();

@@ -54,6 +54,12 @@ p {
   font: inherit;
 }
 
+#private {
+  display: block;
+  margin-bottom: 0.75rem;
+  cursor: pointer;
+}
+
 #nothing,
 #prefix,
 #package,

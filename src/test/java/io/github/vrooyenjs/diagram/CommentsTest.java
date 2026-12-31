@@ -89,7 +89,7 @@ class CommentsTest {
                                 + " <a href='#shop.Shop:add%28List%3CMap%3CString%2C%20T%3E%3E%2C%20int%5B%5D%29'>"
                                 + "<code>more</code></a>"
                                 + " <a href='#shop.Shop:only%28T%29'><code>Shop.only(Object)</code></a>"
-                                + " <a href='#shop.Shop'><code>Shop.hidden()</code></a>"
+                                + " <a href='#shop.Shop:hidden%28%29'><code>Shop.hidden()</code></a>"
                                 + " <a href='#shop.Shop'><code>Shop.add(int)</code></a>"
                                 + " <a href='#shop.Shop'><code>Shop.Inner.size</code></a>"
                                 + " <code>none</code>");
@@ -200,7 +200,6 @@ class CommentsTest {
 
     @Test
     void findsTheConstructorAndTheValuesOfAnEnum() throws IOException, MojoExecutionException {
-        goal.methods = List.of("all");
         goal.usualMethods = List.of("constructors");
         sources.add(
                 ORDER,

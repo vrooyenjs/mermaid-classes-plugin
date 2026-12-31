@@ -223,8 +223,8 @@ used by Shop". They leave out the lines between the other types.
 
 The page also shows the Javadoc comments of the type and its members. It lists:
 
-- All fields, with who can use them.
-- The methods that the diagram shows. `methods` and `usualMethods` select them.
+- The fields and the methods, with who can use them. The switch `Show private` hides or shows the private
+  ones, also in the diagram. `usualMethods` says which of the usual methods to show too.
 - The values of an enum.
 
 Click a field, a method or a value to see its comment at the top of the page. A click on a method in the
@@ -241,8 +241,8 @@ HTML, but no picture and no style. Of a Markdown comment it shows the paragraphs
 The page works without a network and without a server, because the folder also has a copy of Mermaid.
 To give the page to someone, give the whole folder.
 
-The diagrams use the settings for a focused diagram: `levels`, `focusRelations`, `methods` and
-`usualMethods`. `nestedTypes`, `includes` and `excludes` select the types. In a project with modules,
+The diagrams use the settings for a focused diagram, `levels` and `focusRelations`, but not `methods`.
+`nestedTypes`, `includes` and `excludes` select the types. In a project with modules,
 each module gets a page of its own.
 
 ## Use
@@ -319,7 +319,7 @@ parent without classes gets none.
 | `maxPackages` | `mermaid-classes.maxPackages` | `15` | How many packages the overview can show. `0` is no limit. |
 | `focus` | `mermaid-classes.focus` | none | The classes to zoom into, with their package. |
 | `levels` | `mermaid-classes.levels` | `1` | How many connections to follow from each of them. |
-| `methods` | `mermaid-classes.methods` | `public` | The methods to show, by who can call them. |
+| `methods` | `mermaid-classes.methods` | `public` | The methods to show in the Markdown files, by who can call them. |
 | `usualMethods` | `mermaid-classes.usualMethods` | `none` | The usual methods to show too. |
 | `relations` | `mermaid-classes.relations` | all but `dependency` | The lines that the diagram of a package shows. |
 | `focusRelations` | `mermaid-classes.focusRelations` | `all` | The lines that a focused diagram shows and follows. |
