@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="browser.css">
 </head>
 <body>
-<nav aria-label="Classes">
+<nav id="list" aria-label="Classes">
   <p id="project"></p>
   <input id="search" type="search" placeholder="Search" aria-label="Search the classes" autocomplete="off">
   <label id="private"><input type="checkbox" checked> Show private</label>
@@ -15,51 +15,57 @@
   <p id="prefix"></p>
   <div id="packages"></div>
 </nav>
+<div class="divider" id="list-divider" role="separator" aria-orientation="vertical" aria-label="Size of the list" aria-controls="list" tabindex="0"></div>
 <main>
-  <p id="package"></p>
-  <h1 id="name" tabindex="-1"></h1>
-  <p id="kind"></p>
+  <header>
+    <button type="button" id="list-button" aria-controls="list">Hide list</button>
+    <div>
+      <p id="package"></p>
+      <h1 id="name" tabindex="-1"></h1>
+      <p id="kind"></p>
+    </div>
+    <button type="button" id="docs-button" aria-controls="docs">Hide details</button>
+  </header>
+  <div id="zoom" role="group" aria-label="Zoom">
+    <button type="button" id="smaller" aria-label="Zoom out">&minus;</button>
+    <button type="button" id="larger" aria-label="Zoom in">+</button>
+    <button type="button" id="fit">Fit</button>
+    <button type="button" id="full">Full size</button>
+  </div>
+  <div id="diagram" role="region" aria-label="Diagram" tabindex="0"></div>
+  <section id="relations" aria-labelledby="relations-title">
+    <h2 id="relations-title">Relationships</h2>
+    <p></p>
+    <ul></ul>
+  </section>
+</main>
+<div class="divider" id="docs-divider" role="separator" aria-orientation="vertical" aria-label="Size of the details" aria-controls="docs" tabindex="0"></div>
+<aside id="docs" aria-label="Details">
   <div id="about" aria-live="polite">
     <p id="member" hidden><code></code> <span></span> <a>Back to the type</a></p>
     <div id="doc" class="doc"></div>
   </div>
-  <div id="content">
-    <div id="drawing">
-      <div id="zoom" role="group" aria-label="Zoom">
-        <button type="button" id="smaller" aria-label="Zoom out">&minus;</button>
-        <button type="button" id="larger" aria-label="Zoom in">+</button>
-        <button type="button" id="fit">Fit</button>
-        <button type="button" id="full">Full size</button>
-      </div>
-      <div id="diagram" role="region" aria-label="Diagram" tabindex="0"></div>
-      <section id="relations" aria-labelledby="relations-title">
-        <h2 id="relations-title">Relationships</h2>
-        <p></p>
-        <ul></ul>
-      </section>
-    </div>
-    <div id="members">
-      <section id="values" aria-labelledby="values-title">
-        <h2 id="values-title">Values</h2>
-        <ul></ul>
-      </section>
-      <section id="fields" aria-labelledby="fields-title">
-        <h2 id="fields-title">Fields</h2>
-        <table>
-          <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Access</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </section>
-      <section id="methods" aria-labelledby="methods-title">
-        <h2 id="methods-title">Methods</h2>
-        <table>
-          <thead><tr><th scope="col">Name</th><th scope="col">Result</th><th scope="col">Access</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </section>
-    </div>
+  <div id="members">
+    <section id="values" aria-labelledby="values-title">
+      <h2 id="values-title">Values</h2>
+      <ul></ul>
+    </section>
+    <section id="fields" aria-labelledby="fields-title">
+      <h2 id="fields-title">Fields</h2>
+      <table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Access</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <section id="methods" aria-labelledby="methods-title">
+      <h2 id="methods-title">Methods</h2>
+      <table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Result</th><th scope="col">Access</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
   </div>
-</main>
+</aside>
 <script src="mermaid.min.js"></script>
 <script src="classes.js"></script>
 <script src="browser.js"></script>

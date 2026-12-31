@@ -14,7 +14,9 @@
 
 body {
   display: grid;
-  grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
+  /* The script sets the two sizes. A hidden panel has the size 0. */
+  grid-template-columns: var(--list, 20rem) auto minmax(0, 1fr) auto var(--docs, 32rem);
+  grid-template-rows: minmax(0, 1fr);
   height: 100vh;
   margin: 0;
   background: var(--back);
@@ -23,15 +25,62 @@ body {
 }
 
 nav {
+  grid-column: 1;
   overflow: auto;
   padding: 1rem;
-  border-right: 1px solid var(--line);
   background: var(--side);
 }
 
 main {
+  display: flex;
+  flex-direction: column;
+  grid-column: 3;
   overflow: auto;
-  padding: 1.5rem 2rem;
+  padding: 1rem;
+}
+
+aside {
+  grid-column: 5;
+  overflow: auto;
+  padding: 1rem;
+}
+
+.divider {
+  width: 7px;
+  border: solid var(--back);
+  border-width: 0 3px;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+#list-divider {
+  grid-column: 2;
+}
+
+#docs-divider {
+  grid-column: 4;
+}
+
+.divider:hover,
+.divider:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  background: var(--accent);
+}
+
+header {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+header > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 p {
@@ -124,15 +173,8 @@ h2 {
   font-size: 1.1rem;
 }
 
-#content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem 2rem;
-  margin-top: 1.5rem;
-}
-
 #members {
-  overflow: auto;
+  margin-top: 1.5rem;
 }
 
 #zoom {
@@ -141,7 +183,8 @@ h2 {
   margin-bottom: 0.5rem;
 }
 
-#zoom button {
+main button {
+  flex: none;
   min-width: 2rem;
   padding: 0.2rem 0.6rem;
   border: 1px solid var(--line);
@@ -152,12 +195,13 @@ h2 {
   cursor: pointer;
 }
 
-#zoom button:hover {
+main button:hover {
   border-color: var(--accent);
 }
 
 #diagram {
-  max-height: 75vh;
+  flex: 1;
+  min-height: 10rem;
   overflow: auto;
   cursor: grab;
 }
@@ -169,10 +213,14 @@ h2 {
 
 #diagram svg {
   display: block;
+  margin: 0 auto;
 }
 
 #relations {
+  flex: none;
+  max-height: 30%;
   margin-top: 1rem;
+  overflow: auto;
 }
 
 #relations ul {
@@ -194,7 +242,7 @@ h2 {
   list-style: none;
 }
 
-main .doc a,
+.doc a,
 #relations a,
 #members a {
   color: var(--accent);
@@ -226,7 +274,6 @@ thead th {
 
 #doc {
   max-width: 48rem;
-  margin-top: 0.75rem;
 }
 
 /* The comment of a member stays in view, because the lists can be long. */
@@ -235,7 +282,6 @@ thead th {
   z-index: 1;
   top: 0;
   max-height: 40vh;
-  margin-top: 0.75rem;
   padding: 0.75rem 1rem;
   overflow: auto;
   border: 1px solid var(--accent);
@@ -317,20 +363,27 @@ td.access {
   font-weight: normal;
 }
 
-@media (min-width: 75rem) {
-  #content {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
-  }
-}
-
+/* A narrow window has the panels under each other, and scrolls as a whole. */
 @media (max-width: 45rem) {
   body {
-    grid-template-columns: 1fr;
-    grid-template-rows: 40vh minmax(0, 1fr);
+    display: block;
+    height: auto;
   }
 
   nav {
-    border-right: 0;
+    max-height: 40vh;
     border-bottom: 1px solid var(--line);
+  }
+
+  .divider {
+    display: none;
+  }
+
+  #diagram {
+    max-height: 75vh;
+  }
+
+  #relations {
+    max-height: none;
   }
 }

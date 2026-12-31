@@ -209,7 +209,12 @@ The `browse` goal writes a page to `target/class-browser`. Open its `index.html`
 mvn process-classes mermaid-classes:browse
 ```
 
-The page has a list of the packages and their types, with a search. The list leaves out the start that all
+The page has three panels, and each scrolls by itself. The list is on the left, the diagram is in the
+middle, and the details of the selected type are on the right. Drag the line between two panels to change
+their sizes, or select the line and use the arrow keys. A button hides or shows the list, and another one
+the details. The web browser keeps these choices. In a narrow window, the panels are under each other.
+
+The list has the packages and their types, with a search. It leaves out the start that all
 packages share. For the selected type it shows a
 diagram of the types near it. Only the selected type has its methods in the diagram, which keeps the
 diagram small. A click on a type goes to that type, also in another package. The Back
@@ -221,14 +226,14 @@ buttons and Ctrl with the mouse wheel change its size, and `Fit` shows all of it
 Under the diagram, short sentences describe the lines of the selected type, such as "holds Money" or "is
 used by Shop". They leave out the lines between the other types.
 
-The page also shows the Javadoc comments of the type and its members. It lists:
+The details are the Javadoc comments of the type and its members. They list:
 
 - The fields and the methods, with who can use them. The switch `Show private` hides or shows the private
   ones, also in the diagram. `usualMethods` says which of the usual methods to show too.
 - The values of an enum.
 
-Click a field, a method or a value to see its comment at the top of the page. A click on a method in the
-diagram does the same. The address then also names the member, so you can keep a link to it.
+Click a field, a method or a value to see its comment at the top of the details. A click on a method in the
+diagram does the same, and shows the details if they are hidden. The address then also names the member, so you can keep a link to it.
 
 In the type of a field or a method, each type of the project is a link: in `List<Order>`, a click on
 `Order` goes to it. A `{@link}` or `@see` of a comment also goes to the type or the member that it names. If the page does

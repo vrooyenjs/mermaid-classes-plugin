@@ -140,15 +140,18 @@
       return;
     }
     const next = Math.min(Math.max(value, 0.05), 4);
-    const middle = [area.clientWidth / 2, area.clientHeight / 2];
-    const from = [area.scrollLeft + middle[0], area.scrollTop + middle[1]];
+    const view = area.getBoundingClientRect();
+    const middle = [view.left + area.clientWidth / 2, view.top + area.clientHeight / 2];
+    const before = svg.getBoundingClientRect();
+    const point = [(middle[0] - before.left) / scale, (middle[1] - before.top) / scale];
     const { width, height } = svg.viewBox.baseVal;
     svg.style.maxWidth = "none";
     svg.style.width = width * next + "px";
     svg.style.height = height * next + "px";
     // What is in the middle stays there.
-    area.scrollLeft = (from[0] * next) / scale - middle[0];
-    area.scrollTop = (from[1] * next) / scale - middle[1];
+    const after = svg.getBoundingClientRect();
+    area.scrollLeft += after.left + point[0] * next - middle[0];
+    area.scrollTop += after.top + point[1] * next - middle[1];
     scale = next;
   };
 
@@ -157,8 +160,7 @@
     const svg = area.querySelector("svg");
     if (svg) {
       const { width, height } = svg.viewBox.baseVal;
-      const most = innerHeight * 0.75;
-      setScale(Math.min(area.clientWidth / width, most / height, 1));
+      setScale(Math.min(area.clientWidth / width, area.clientHeight / height, 1));
     }
   };
 
@@ -364,6 +366,10 @@
     if (type !== shown) {
       showType(type);
     }
+    // Without the panel, the selection of a member shows nothing.
+    if (member && element("docs").hidden) {
+      showPanel("docs", true);
+    }
     showMember({ type, member });
   };
 
@@ -374,6 +380,7 @@
     element("kind").textContent = type.kind || "Class";
     fillMembers(type);
     fillRelations(type);
+    element("docs").scrollTop = 0;
     links.forEach((link) => link.removeAttribute("aria-current"));
     const link = links.get(type.id);
     link.setAttribute("aria-current", "page");
@@ -400,21 +407,102 @@
     element("nothing").hidden = found > 0;
   };
 
-  // A web browser can refuse to keep a value for a page on a disk. The switch then starts as on.
+  // A web browser can refuse to keep a value for a page on a disk. The page then works without it.
+  const kept = (key) => {
+    try {
+      return localStorage.getItem("mermaid-classes." + key);
+    } catch {
+      return null;
+    }
+  };
+
+  const keep = (key, value) => {
+    try {
+      localStorage.setItem("mermaid-classes." + key, value);
+    } catch {
+      // The choice still counts for this visit.
+    }
+  };
+
+  // The sizes in pixels that the user chose. Without a choice, the size depends on the window.
+  const sizes = { list: Number(kept("list")), docs: Number(kept("docs")) };
+  const smallest = 160;
+  const smallestMiddle = 240;
+
+  // Gives the panels their sizes. The diagram between them always keeps some space.
+  const setPanels = () => {
+    const area = element("diagram");
+    const before = area.offsetWidth;
+    const isOpen = (id) => !element(id).hidden;
+    const wanted = {
+      list: sizes.list || Math.min(innerWidth * 0.2, 320),
+      docs: sizes.docs || Math.min(innerWidth * 0.32, 512),
+    };
+    let space = innerWidth - smallestMiddle - (isOpen("docs") ? smallest : 0);
+    for (const id of ["list", "docs"]) {
+      const most = Math.max(space, smallest);
+      const size = isOpen(id) ? Math.round(Math.min(Math.max(wanted[id], smallest), most)) : 0;
+      document.body.style.setProperty("--" + id, size + "px");
+      const divider = element(id + "-divider");
+      divider.hidden = !isOpen(id);
+      divider.ariaValueMin = smallest;
+      divider.ariaValueMax = Math.round(most);
+      divider.ariaValueNow = size;
+      const button = element(id + "-button");
+      button.ariaExpanded = isOpen(id);
+      button.textContent = (isOpen(id) ? "Hide " : "Show ") + (id === "list" ? "list" : "details");
+      space = innerWidth - smallestMiddle - size;
+    }
+    // What is in the middle of the diagram stays there.
+    area.scrollLeft += (before - area.offsetWidth) / 2;
+  };
+
+  const showPanel = (id, isOpen) => {
+    element(id).hidden = !isOpen;
+    keep(id + "Open", isOpen);
+    setPanels();
+  };
+
+  const addPanel = (id) => {
+    const divider = element(id + "-divider");
+    // The list grows to the right, and the details grow to the left.
+    const direction = id === "list" ? 1 : -1;
+    const resize = (size) => {
+      sizes[id] = Math.min(Math.max(size, smallest), Number(divider.ariaValueMax));
+      setPanels();
+      keep(id, sizes[id]);
+    };
+    let start = null;
+    divider.addEventListener("pointerdown", (event) => {
+      if (event.button === 0) {
+        divider.setPointerCapture(event.pointerId);
+        start = element(id).offsetWidth - direction * event.clientX;
+      }
+    });
+    divider.addEventListener("pointermove", (event) => {
+      if (start !== null) {
+        resize(start + direction * event.clientX);
+      }
+    });
+    divider.addEventListener("lostpointercapture", () => {
+      start = null;
+    });
+    divider.addEventListener("keydown", (event) => {
+      const step = { ArrowLeft: -20, ArrowRight: 20 }[event.key];
+      if (step) {
+        event.preventDefault();
+        resize(element(id).offsetWidth + direction * step);
+      }
+    });
+    element(id + "-button").addEventListener("click", () => showPanel(id, element(id).hidden));
+    element(id).hidden = kept(id + "Open") === "false";
+  };
+
   const addPrivateSwitch = () => {
     const box = element("private").control;
-    const key = "mermaid-classes.showPrivate";
-    try {
-      box.checked = localStorage.getItem(key) !== "false";
-    } catch {
-      box.checked = true;
-    }
+    box.checked = kept("showPrivate") !== "false";
     box.addEventListener("change", () => {
-      try {
-        localStorage.setItem(key, box.checked);
-      } catch {
-        // The switch still works for this visit.
-      }
+      keep("showPrivate", box.checked);
       fillMembers(shown);
       showMember(selected());
       if (shown.methods.some(isPrivate)) {
@@ -425,6 +513,10 @@
 
   setTheme();
   addPrivateSwitch();
+  addPanel("list");
+  addPanel("docs");
+  setPanels();
+  addEventListener("resize", setPanels);
   addDrag();
   element("smaller").addEventListener("click", () => setScale(scale / 1.25));
   element("larger").addEventListener("click", () => setScale(scale * 1.25));
