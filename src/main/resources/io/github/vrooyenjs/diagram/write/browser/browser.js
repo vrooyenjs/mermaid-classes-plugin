@@ -76,6 +76,62 @@
     }
   };
 
+  // What each line says of the type at its start and at its end, and how it looks.
+  const lines = {
+    inheritance: ["extends", "is extended by", "solid line, open triangle"],
+    realization: ["implements", "is implemented by", "dotted line, open triangle"],
+    composition: ["makes and holds", "is made and held by", "filled diamond"],
+    aggregation: ["holds many of", "is one of many in", "open diamond"],
+    association: ["holds", "is held by", "solid arrow"],
+    dependency: ["uses", "is used by", "dotted arrow"],
+  };
+
+  // The diagram shows a type of another package only as a parent or the type of a field.
+  const isDrawn = (from, relation, to) =>
+    from.package === to.package || relation.kind !== "dependency";
+
+  // Describes the lines of the type itself, and not those between the types near it.
+  const fillRelations = (type) => {
+    const sentences = new Map();
+    const add = (words, look, other) => {
+      if (!sentences.has(words)) {
+        sentences.set(words, { look, others: [] });
+      }
+      sentences.get(words).others.push(other);
+    };
+    for (const relation of type.relations) {
+      const other = byId.get(relation.target);
+      if (isDrawn(type, relation, other)) {
+        const [words, , look] = lines[relation.kind];
+        add(relation.count === "0..1" ? "can hold" : words, look, other);
+      }
+    }
+    for (const kind of Object.keys(lines)) {
+      for (const other of project.types) {
+        const isNear = other.package === type.package && other !== type;
+        if (isNear && other.relations.some((r) => r.kind === kind && r.target === type.id)) {
+          add(lines[kind][1], lines[kind][2], other);
+        }
+      }
+    }
+    const area = element("relations");
+    area.querySelector("p").textContent =
+      type.name + (sentences.size ? ":" : " has no line to another type.");
+    area.querySelector("ul").replaceChildren(
+      ...[...sentences].map(([words, { look, others }]) => {
+        const item = document.createElement("li");
+        const names = others.flatMap((other, index) => [
+          index === 0 ? " " : index === others.length - 1 ? " and " : ", ",
+          other === type ? "itself" : linkTo(other.id, other.name),
+        ]);
+        const note = document.createElement("span");
+        note.textContent = " (" + look + ")";
+        item.append(words, ...names, note);
+        return item;
+      }),
+    );
+  };
+
   // Gives the picture its own size times the scale. The area around it has the scroll bars.
   const setScale = (value) => {
     const area = element("diagram");
@@ -303,6 +359,7 @@
     element("name").textContent = type.name;
     element("kind").textContent = type.kind || "Class";
     fillMembers(type);
+    fillRelations(type);
     links.forEach((link) => link.removeAttribute("aria-current"));
     const link = links.get(type.id);
     link.setAttribute("aria-current", "page");

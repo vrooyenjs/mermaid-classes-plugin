@@ -218,6 +218,9 @@ button goes back, and the address of the page names the type.
 A large diagram opens at its full size, with the selected type in the middle. Drag it to see the rest. The
 buttons and Ctrl with the mouse wheel change its size, and `Fit` shows all of it.
 
+Under the diagram, short sentences describe the lines of the selected type, such as "holds Money" or "is
+used by Shop". They leave out the lines between the other types.
+
 The page also shows the Javadoc comments of the type and its members. It lists:
 
 - All fields, with who can use them.

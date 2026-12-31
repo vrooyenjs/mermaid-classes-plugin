@@ -5,6 +5,7 @@ import io.github.vrooyenjs.diagram.read.JavaField;
 import io.github.vrooyenjs.diagram.read.JavaMethod;
 import io.github.vrooyenjs.diagram.read.JavaType;
 import io.github.vrooyenjs.diagram.read.NamePart;
+import io.github.vrooyenjs.diagram.read.Relation;
 import io.github.vrooyenjs.diagram.read.TypeName;
 import io.github.vrooyenjs.diagram.read.Visibility;
 import java.util.List;
@@ -64,6 +65,12 @@ final class ClassScript {
                 + listOf(type.fields().stream().map(field -> of(id, field)).toList())
                 + ",\n\"methods\": "
                 + listOf(type.methods().stream().map(method -> of(id, method)).toList())
+                + ",\n\"relations\": "
+                + listOf(
+                        type.relations().stream()
+                                .filter(relation -> shown.contains(relation.target()))
+                                .map(ClassScript::of)
+                                .toList())
                 + ",\n\"diagram\": "
                 + quote(diagram)
                 + "}";
@@ -103,6 +110,22 @@ final class ClassScript {
                 + of(method.result())
                 + ", \"doc\": "
                 + quote(docs.ofMethod(type, method))
+                + "}";
+    }
+
+    /**
+     * Writes a relation.
+     *
+     * @param relation the relation
+     * @return the object
+     */
+    private static String of(Relation relation) {
+        return "{\"kind\": "
+                + quote(relation.kind().name().toLowerCase(Locale.ROOT))
+                + ", \"count\": "
+                + quote(relation.count())
+                + ", \"target\": "
+                + quote(relation.target())
                 + "}";
     }
 

@@ -48,6 +48,7 @@ class BrowseMojoTest {
                         {"package": "bank", "label": "bank", "name": "Money", "id": "bank.Money", "kind": "", "doc": "",
                         "fields": [],
                         "methods": [],
+                        "relations": [],
                         "diagram": "classDiagram\\n    class Money\\n\
                             click Money href \\"#bank.Money\\""},
                         {"package": "shop", "label": "shop", "name": "Order", "id": "shop.Order", "kind": "", "doc": "",
@@ -55,6 +56,7 @@ class BrowseMojoTest {
                         "constant": false, "type": [["Money", "bank.Money"]], "doc": ""}],
                         "methods": [{"name": "pay", "access": "public", "parameters": [], \
                         "type": [], "doc": ""}],
+                        "relations": [{"kind": "association", "count": "", "target": "bank.Money"}],
                         "diagram": "classDiagram\\n    class Order {\\n        +pay()\\n    }\\n\
                             class other1[\\"bank.Money\\"]\\n\
                             style other1 stroke:#999,stroke-dasharray:5\\n\
@@ -134,6 +136,16 @@ class BrowseMojoTest {
         assertThat(classes())
                 .contains("\"package\": \"org.shop\", \"label\": \"shop\"")
                 .contains("\"package\": \"org.shop.cart\", \"label\": \"shop.cart\"");
+    }
+
+    @Test
+    void namesTheRelationsToTheTypesOfThePage() throws IOException, MojoExecutionException {
+        sources.add(FILE, "class A extends Thread { java.util.Optional<B> b; } class B {}");
+
+        assertThat(classes())
+                .contains(
+                        "\"relations\": [{\"kind\": \"association\", \"count\": \"0..1\","
+                                + " \"target\": \"B\"}],");
     }
 
     @Test

@@ -165,6 +165,19 @@ h2 {
   display: block;
 }
 
+#relations {
+  margin-top: 1rem;
+}
+
+#relations ul {
+  margin: 0;
+  padding: 0 0 0 1.2rem;
+}
+
+#relations li span {
+  color: var(--quiet);
+}
+
 #members section {
   margin-bottom: 1.5rem;
 }
@@ -176,6 +189,7 @@ h2 {
 }
 
 main .doc a,
+#relations a,
 #members a {
   color: var(--accent);
 }
