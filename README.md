@@ -6,7 +6,8 @@
 A Maven plugin that draws the classes of a project. Its `generate` goal writes one Markdown file for
 each package, with a [Mermaid](https://mermaid.js.org/syntax/classDiagram.html) class diagram. GitHub
 shows such a diagram as a picture. The diagrams use the syntax of the latest Mermaid. The `check` goal
-fails the build when a file is out of date.
+fails the build when a file is out of date. The `browse` goal writes an [HTML page](#browse-the-classes)
+to go from class to class, with the diagram and the Javadoc of each.
 
 ## What a diagram shows
 
@@ -200,6 +201,75 @@ picture shows its real name.
 
 The plugin reads the compiled classes and never runs them. The same classes always give the same text.
 
+## Browse the classes
+
+The `browse` goal writes a page to `target/class-browser`. Open its `index.html` in a web browser:
+
+```
+mvn process-classes mermaid-classes:browse
+```
+
+![The page: the list of the types, the diagram of one class, and its Javadoc](docs/browse.png)
+
+On this page you can:
+
+- find a type by its name, and click from type to type in the diagram, the Javadoc and the lists.
+- read the comment of a type, a field, a method or an enum value beside the diagram.
+- read in short sentences what each line of the diagram means.
+- hide the private members with one switch.
+- zoom and drag the diagram, and resize or hide the panels around it.
+- keep a link to a type or a member, because the address of the page names it.
+
+The page works without a network and without a server, because the folder also has a copy of Mermaid.
+To give the page to someone, give the whole folder.
+
+### The panels
+
+The list of the types is on the left, the diagram is in the middle, and the details of the selected type
+are on the right. Each panel scrolls by itself.
+
+- **Resize:** drag the line between two panels, or select the line and use the left and right arrow keys.
+- **Hide:** click the small arrow on the line. It then points back, and shows the panel again.
+
+The web browser keeps these choices, and that of `Show private`. In a narrow window, the panels are under
+each other.
+
+The list leaves out the start that all packages share.
+
+### The diagram
+
+The diagram shows the selected type and the types near it. Only the selected type has its methods, which
+keeps the diagram small. A click on a type goes to that type, also in another package.
+
+A large diagram opens at its full size, with the selected type in the middle. Drag it to see the rest. The
+buttons and Ctrl with the mouse wheel change its size, and `Fit` shows all of it.
+
+Under the diagram, short sentences describe the lines of the selected type, such as "holds Money" or "is
+used by Shop". They leave out the lines between the other types.
+
+### The details
+
+The details are the Javadoc comment of the type, and its fields, methods and enum values with their
+comments. The switch `Show private` hides or shows the private fields and methods, also in the diagram.
+
+Click the name of a member to see its comment at the top of the details. A click on a method in the
+diagram does the same, and shows the details if they are hidden.
+
+In the type of a field or a method, each type of the project is a link: in `List<Order>`, a click on
+`Order` goes to it. A `{@link}` or `@see` of a comment goes to the type or the member that it names. If
+the page does not show the member, it goes to the type.
+
+The plugin reads the comments from the source files of the project. The page shows the usual elements of
+HTML, but no picture and no style. Of a Markdown comment it shows the paragraphs, the code and the
+`{@link}`, and the rest as plain text. A method does not get the comment of the method that it overrides.
+
+### Settings of the page
+
+The diagrams use the settings for a focused diagram, `levels` and `focusRelations`. `nestedTypes`,
+`includes` and `excludes` select the types, and `usualMethods` says which of the usual methods to show
+too. The page does not use `methods`, because it has the switch `Show private`. In a project with
+modules, each module gets a page of its own.
+
 ## Use
 
 It needs Java 25 or newer to run Maven. The build here runs on Maven 3.9.
@@ -208,7 +278,7 @@ It needs Java 25 or newer to run Maven. The build here runs on Maven 3.9.
 <plugin>
   <groupId>io.github.vrooyenjs</groupId>
   <artifactId>mermaid-classes-maven-plugin</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <executions>
     <execution>
       <goals>
@@ -222,7 +292,7 @@ It needs Java 25 or newer to run Maven. The build here runs on Maven 3.9.
 To try it without a change to the POM, use the full name of the plugin:
 
 ```
-mvn compile io.github.vrooyenjs:mermaid-classes-maven-plugin:1.0.0:generate "-Dmermaid-classes.outputDirectory=target/diagrams"
+mvn compile io.github.vrooyenjs:mermaid-classes-maven-plugin:1.1.0:generate "-Dmermaid-classes.outputDirectory=target/diagrams"
 ```
 
 ## Goals
@@ -244,11 +314,14 @@ It names each file. This command corrects them:
 mvn process-classes mermaid-classes:generate
 ```
 
-Use one goal in a build. With `generate`, each build updates the files. With `check`, you update them
+**`browse`** runs in the phase `process-classes`. It writes the page to [browse the
+classes](#browse-the-classes). `check` does not look at the page.
+
+Use `generate` or `check` in a build, and not both. With `generate`, each build updates the files. With `check`, you update them
 with the command, and the build says when you forget. `check` after `generate` always passes.
 
 The command does not read the `<configuration>` of an `<execution>`. Put your settings in the
-`<configuration>` of the `<plugin>`, so that both goals use them.
+`<configuration>` of the `<plugin>`, so that all goals use them.
 
 ## Projects with modules
 
@@ -265,19 +338,20 @@ parent without classes gets none.
 | Setting | Property | Default | What it does |
 |---------|----------|---------|--------------|
 | `outputDirectory` | `mermaid-classes.outputDirectory` | `docs/diagrams` | The folder for the diagrams. |
+| `browserDirectory` | `mermaid-classes.browserDirectory` | `target/class-browser` | The folder for the page of `browse`. |
 | `classesDirectory` | none | `target/classes` | The compiled classes to read. |
 | `maxTypes` | `mermaid-classes.maxTypes` | `15` | How many types of its package one diagram can have. `0` is no limit. |
 | `maxPackages` | `mermaid-classes.maxPackages` | `15` | How many packages the overview can show. `0` is no limit. |
 | `focus` | `mermaid-classes.focus` | none | The classes to zoom into, with their package. |
 | `levels` | `mermaid-classes.levels` | `1` | How many connections to follow from each of them. |
-| `methods` | `mermaid-classes.methods` | `public` | The methods to show, by who can call them. |
+| `methods` | `mermaid-classes.methods` | `public` | The methods to show in the Markdown files, by who can call them. |
 | `usualMethods` | `mermaid-classes.usualMethods` | `none` | The usual methods to show too. |
 | `relations` | `mermaid-classes.relations` | all but `dependency` | The lines that the diagram of a package shows. |
 | `focusRelations` | `mermaid-classes.focusRelations` | `all` | The lines that a focused diagram shows and follows. |
 | `nestedTypes` | `mermaid-classes.nestedTypes` | `variants` | The nested types to show: `variants` of a sealed type, `all` or `none`. |
 | `includes` | `mermaid-classes.includes` | all | The only packages and types to show. |
 | `excludes` | `mermaid-classes.excludes` | none | The packages and types to leave out. |
-| `skip` | `mermaid-classes.skip` | `false` | `true` skips both goals. |
+| `skip` | `mermaid-classes.skip` | `false` | `true` skips each goal. |
 
 ## Build from source
 

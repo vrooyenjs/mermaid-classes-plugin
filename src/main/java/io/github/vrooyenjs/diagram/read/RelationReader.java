@@ -153,10 +153,7 @@ final class RelationReader {
             // The compiler gives an inner class a field for the object around it.
             return;
         }
-        Signature type =
-                field.findAttribute(Attributes.signature())
-                        .map(attribute -> attribute.asTypeSignature())
-                        .orElseGet(() -> Signature.of(field.fieldTypeSymbol()));
+        Signature type = FieldReader.typeOf(field);
         boolean isStatic = field.flags().has(AccessFlag.STATIC);
         boolean isMade = made.contains(field.fieldName().stringValue());
         add(type, "", isStatic, isMade ? RelationKind.COMPOSITION : RelationKind.ASSOCIATION);

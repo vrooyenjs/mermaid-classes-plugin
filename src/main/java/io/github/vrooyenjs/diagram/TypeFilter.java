@@ -76,6 +76,7 @@ record TypeFilter(
                 type.relations().stream()
                         .filter(relation -> relations.contains(relation.kind()))
                         .toList(),
+                type.fields(),
                 type.methods().stream().filter(this::shows).toList());
     }
 

@@ -1,6 +1,9 @@
 package io.github.vrooyenjs.diagram.read;
 
-/** Who can call a method, with the sign that a diagram shows for it. */
+import java.lang.classfile.AccessFlags;
+import java.lang.reflect.AccessFlag;
+
+/** Who can use a method or a field, with the sign that a diagram shows for it. */
 public enum Visibility {
 
     /** Every class. */
@@ -25,6 +28,22 @@ public enum Visibility {
      */
     Visibility(String sign) {
         this.character = sign;
+    }
+
+    /**
+     * Finds who can use a method or a field.
+     *
+     * @param flags its flags
+     * @return the visibility
+     */
+    static Visibility of(AccessFlags flags) {
+        if (flags.has(AccessFlag.PUBLIC)) {
+            return PUBLIC;
+        }
+        if (flags.has(AccessFlag.PROTECTED)) {
+            return PROTECTED;
+        }
+        return flags.has(AccessFlag.PRIVATE) ? PRIVATE : PACKAGE;
     }
 
     /**

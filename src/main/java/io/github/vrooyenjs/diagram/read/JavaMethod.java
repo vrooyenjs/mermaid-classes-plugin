@@ -12,7 +12,7 @@ import java.util.List;
  * @param isStatic true if it needs no object
  * @param isAbstract true if it has no code
  * @param parameters the type of each parameter
- * @param result the type that it returns; empty for none
+ * @param result the type that it returns; without parts for none
  */
 public record JavaMethod(
         String name,
@@ -20,8 +20,8 @@ public record JavaMethod(
         MethodRole role,
         boolean isStatic,
         boolean isAbstract,
-        List<String> parameters,
-        String result) {
+        List<TypeName> parameters,
+        TypeName result) {
 
     /** Keeps a copy of the list. */
     public JavaMethod {

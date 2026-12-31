@@ -4,18 +4,35 @@ import io.github.vrooyenjs.diagram.read.JavaMethod;
 import io.github.vrooyenjs.diagram.read.JavaType;
 import io.github.vrooyenjs.diagram.read.Relation;
 import io.github.vrooyenjs.diagram.read.RelationKind;
+import io.github.vrooyenjs.diagram.read.TypeName;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
+import java.util.stream.Collectors;
 
-/** One Mermaid class diagram, as a code block of Markdown. */
+/** One Mermaid class diagram. */
 final class ClassDiagram {
 
     /** Not used: this class has only static methods. */
     private ClassDiagram() {}
+
+    /**
+     * Adds the diagram as a code block of Markdown.
+     *
+     * @param types the types of the package, in the order of the diagram
+     * @param near the types of other packages to show
+     * @param others the names of those types
+     * @param lines gets the lines
+     */
+    static void add(
+            List<JavaType> types, List<JavaType> near, OtherTypes others, StringJoiner lines) {
+        lines.add("```mermaid");
+        draw(types, near, others, lines);
+        lines.add("```");
+    }
 
     /**
      * Adds the diagram. It shows only relations from the types of the package. A type with an
@@ -26,10 +43,10 @@ final class ClassDiagram {
      * @param near the types of other packages to show
      * @param others the names of those types
      * @param lines gets the lines
+     * @return the names in the diagram, by the full names of the types
      */
-    static void add(
+    static Map<String, String> draw(
             List<JavaType> types, List<JavaType> near, OtherTypes others, StringJoiner lines) {
-        lines.add("```mermaid");
         lines.add("classDiagram");
         Map<String, String> ids = new HashMap<>();
         int unusual = 0;
@@ -73,7 +90,7 @@ final class ClassDiagram {
         for (JavaType type : types) {
             addRelations(type, ids, outside, lines);
         }
-        lines.add("```");
+        return ids;
     }
 
     /**
@@ -83,12 +100,15 @@ final class ClassDiagram {
      * @return for example {@code +find(String) Order$}
      */
     private static String textOf(JavaMethod method) {
-        String result = method.result().isEmpty() ? "" : " " + Names.label(method.result());
+        String type = method.result().text();
+        String result = type.isEmpty() ? "" : " " + Names.label(type);
+        String parameters =
+                method.parameters().stream().map(TypeName::text).collect(Collectors.joining(", "));
         String end = method.isStatic() ? "$" : method.isAbstract() ? "*" : "";
         return method.visibility().sign()
                 + Names.label(method.name())
                 + "("
-                + Names.label(String.join(", ", method.parameters()))
+                + Names.label(parameters)
                 + ")"
                 + result
                 + end;

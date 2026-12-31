@@ -1,0 +1,459 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f2328, #e6e8eb);
+  --quiet: light-dark(#59636e, #9aa4af);
+  --back: light-dark(#ffffff, #16191d);
+  --side: light-dark(#f4f5f7, #1d2126);
+  --line: light-dark(#d5d9de, #343a42);
+  --accent: light-dark(#0b5cad, #7db8f5);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: grid;
+  /* The script sets the two sizes. A hidden panel has the size 0. */
+  grid-template-columns: var(--list, 20rem) auto minmax(0, 1fr) auto var(--docs, 32rem);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100vh;
+  margin: 0;
+  background: var(--back);
+  color: var(--text);
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+nav {
+  grid-column: 1;
+  overflow: auto;
+  padding: 1rem;
+  background: var(--side);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  grid-column: 3;
+  overflow: auto;
+  padding: 1rem;
+}
+
+aside {
+  grid-column: 5;
+  overflow: auto;
+  padding: 1rem;
+}
+
+.edge {
+  position: relative;
+}
+
+.divider {
+  width: 7px;
+  height: 100%;
+  border: solid var(--back);
+  border-width: 0 3px;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+#list-edge {
+  grid-column: 2;
+}
+
+#docs-edge {
+  grid-column: 4;
+}
+
+.divider:hover,
+.divider:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  background: var(--accent);
+}
+
+/* The tab is on the side of the diagram, in the empty space around it. */
+.tab {
+  --turn: 0deg;
+  --over: 4px;
+  display: grid;
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - 1.75rem);
+  width: 14px;
+  height: 3.5rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: var(--side);
+  color: var(--quiet);
+  cursor: pointer;
+}
+
+#list-button {
+  left: calc(100% - var(--over));
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+}
+
+#docs-button {
+  right: calc(100% - var(--over));
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+}
+
+.tab:hover,
+.tab:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  background: var(--accent);
+  color: var(--back);
+}
+
+/* An arrow to the left, before it turns. It shows where the panel goes. */
+.tab::before {
+  width: 6px;
+  height: 6px;
+  border: solid;
+  border-width: 0 0 2px 2px;
+  content: "";
+  transform: rotate(calc(45deg + var(--turn)));
+}
+
+#list-button[aria-expanded="false"],
+#docs-button[aria-expanded="true"] {
+  --turn: 180deg;
+}
+
+/* Without its panel, the tab is at the edge of the window, and must not go over it. */
+.tab[aria-expanded="false"] {
+  --over: 0px;
+}
+
+header {
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+}
+
+#project {
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+#search {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--back);
+  color: inherit;
+  font: inherit;
+}
+
+#private {
+  display: block;
+  margin-bottom: 0.75rem;
+  cursor: pointer;
+}
+
+#nothing,
+#prefix,
+#package,
+#kind {
+  color: var(--quiet);
+}
+
+#prefix {
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+#prefix:empty {
+  display: none;
+}
+
+summary {
+  margin-left: 1rem;
+  padding: 0.2rem 0;
+  cursor: pointer;
+  list-style-position: outside;
+  overflow-wrap: anywhere;
+}
+
+nav ul {
+  margin: 0 0 0.5rem;
+  padding: 0 0 0 1rem;
+  list-style: none;
+}
+
+nav a {
+  display: block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+nav a:hover {
+  text-decoration: underline;
+}
+
+nav a[aria-current] {
+  background: var(--accent);
+  color: var(--back);
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  overflow-wrap: anywhere;
+}
+
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+#members {
+  margin-top: 1.5rem;
+}
+
+#zoom {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+main button {
+  flex: none;
+  min-width: 2rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--side);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+main button:hover {
+  border-color: var(--accent);
+}
+
+#diagram {
+  flex: 1;
+  min-height: 10rem;
+  overflow: auto;
+  cursor: grab;
+}
+
+#diagram.dragged {
+  cursor: grabbing;
+  user-select: none;
+}
+
+#diagram svg {
+  display: block;
+  margin: 0 auto;
+}
+
+#relations {
+  flex: none;
+  max-height: 30%;
+  margin-top: 1rem;
+  overflow: auto;
+}
+
+#relations ul {
+  margin: 0;
+  padding: 0 0 0 1.2rem;
+}
+
+#relations li span {
+  color: var(--quiet);
+}
+
+#members section {
+  margin-bottom: 1.5rem;
+}
+
+#values > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc a,
+#relations a,
+#members a {
+  color: var(--accent);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.35rem 1rem 0.35rem 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+  overflow-wrap: anywhere;
+}
+
+thead th {
+  border-top: 0;
+}
+
+#members tr.about > td {
+  padding-top: 0;
+  border-top: 0;
+  color: inherit;
+}
+
+#doc {
+  max-width: 48rem;
+}
+
+/* The comment of a member stays in view, because the lists can be long. */
+#about.of-member {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  max-height: 40vh;
+  padding: 0.75rem 1rem;
+  overflow: auto;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--back);
+}
+
+.of-member #doc {
+  margin-top: 0.25rem;
+}
+
+#member code {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#member span {
+  margin: 0 0.75rem;
+  color: var(--quiet);
+}
+
+#member a {
+  color: var(--accent);
+}
+
+#members .chosen {
+  background: var(--side);
+}
+
+#diagram .own {
+  cursor: pointer;
+}
+
+#diagram .own:hover p {
+  text-decoration: underline;
+}
+
+/* No bold: Mermaid gives each line the width of its normal letters. */
+#diagram .own.chosen p {
+  color: var(--accent);
+}
+
+#doc:empty {
+  display: none;
+}
+
+.doc p,
+.doc ul,
+.doc ol,
+.doc dl,
+.doc pre {
+  margin: 0.5rem 0 0;
+}
+
+.doc dt {
+  margin-top: 0.4rem;
+  color: var(--quiet);
+}
+
+.doc dd {
+  margin-left: 1rem;
+}
+
+.doc pre {
+  overflow: auto;
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+  background: var(--side);
+}
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+th,
+td.access {
+  color: var(--quiet);
+  font-weight: normal;
+}
+
+/* A narrow window has the panels under each other, and scrolls as a whole. */
+@media (max-width: 45rem) {
+  body {
+    display: block;
+    height: auto;
+  }
+
+  nav {
+    max-height: 40vh;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .divider {
+    display: none;
+  }
+
+  /* The panels go up and down here, so the arrows do too. */
+  #list-button,
+  #docs-button {
+    position: static;
+    width: 3.5rem;
+    height: 1.25rem;
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+
+  .tab::before {
+    transform: rotate(calc(135deg + var(--turn)));
+  }
+
+  #diagram {
+    max-height: 75vh;
+  }
+
+  #relations {
+    max-height: none;
+  }
+}
