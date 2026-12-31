@@ -2,12 +2,17 @@ package io.github.vrooyenjs.diagram.doc;
 
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ImportTree;
+import io.github.vrooyenjs.diagram.read.JavaType;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/** Finds the type that a comment names, as the compiler does for a name in the same file. */
+/**
+ * Finds the type or the member that a comment names, as the compiler does for a name in the same
+ * file.
+ */
 final class TypeFinder {
 
     /** How an import of a whole package ends. */
@@ -16,8 +21,8 @@ final class TypeFinder {
     /** The full names of the types in the source code. */
     private final Set<String> all;
 
-    /** The full names of the types that the page shows. */
-    private final Set<String> shown;
+    /** The types that the page shows, by their full names. */
+    private final Map<String, JavaType> shown;
 
     /** The package of the file; empty for none. */
     private final String packageName;
@@ -30,9 +35,9 @@ final class TypeFinder {
      *
      * @param file the file
      * @param all the full names of the types in the source code
-     * @param shown the full names of the types that the page shows
+     * @param shown the types that the page shows, by their full names
      */
-    TypeFinder(CompilationUnitTree file, Set<String> all, Set<String> shown) {
+    TypeFinder(CompilationUnitTree file, Set<String> all, Map<String, JavaType> shown) {
         this.all = all;
         this.shown = shown;
         packageName = packageOf(file);
@@ -65,18 +70,31 @@ final class TypeFinder {
     }
 
     /**
-     * Finds the type that the page shows for a name.
+     * Finds where a reference goes to. If the page does not show the member, it is the type. If the
+     * page does not show the type itself, it is the type around it.
      *
-     * @param name the name, for example {@code Order} or {@code shop.Order}
+     * @param name the name of the type, for example {@code Order} or {@code shop.Order}; empty for
+     *     the type with the comment
+     * @param member the member; empty for none
      * @param inside the full name of the type with the comment
-     * @return the full name; the type around it if the page does not show the type itself; empty if
-     *     it is not a type of the page
+     * @return the address; empty if it is not on the page, or is the type with the comment
      */
-    Optional<String> find(String name, String inside) {
-        return namesFor(name, inside).stream()
-                .filter(all::contains)
-                .findFirst()
-                .flatMap(this::shownFor);
+    Optional<String> find(String name, String member, String inside) {
+        Optional<String> named =
+                name.isEmpty()
+                        ? Optional.of(inside)
+                        : namesFor(name, inside).stream().filter(all::contains).findFirst();
+        Optional<String> type = named.flatMap(this::shownFor);
+        if (!member.isEmpty() && type.equals(named)) {
+            Optional<String> address =
+                    type.flatMap(found ->
+                            MemberFinder.find(shown.get(found), member)
+                                    .map(key -> TypeLink.to(found, key)));
+            if (address.isPresent()) {
+                return address;
+            }
+        }
+        return type.filter(found -> !found.equals(inside)).map(TypeLink::to);
     }
 
     /**
@@ -117,7 +135,7 @@ final class TypeFinder {
      */
     private Optional<String> shownFor(String name) {
         String type = name;
-        while (!type.isEmpty() && !shown.contains(type)) {
+        while (!type.isEmpty() && !shown.containsKey(type)) {
             type = around(type);
         }
         return type.isEmpty() ? Optional.empty() : Optional.of(type);

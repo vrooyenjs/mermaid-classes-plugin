@@ -56,8 +56,43 @@ class CommentsTest {
                                 + " <a href='#bank.card.Card'><code>a <b>card</b></code></a>"
                                 + " <a href='#bank.Money'>Money.Cent</a>"
                                 + " <a href='#bank.Money'><code>bank.Money</code></a>"
-                                + " <code>Line</code> <code>String</code> <code>total</code>"
+                                + " <code>Line</code> <code>String</code>"
+                                + " <a href='#shop.Order:total'><code>total</code></a>"
                                 + " <code>Order</code>");
+    }
+
+    @Test
+    void linksAMember() throws IOException, MojoExecutionException {
+        sources.add(
+                "shop/Shop.java",
+                "package shop; import java.util.*; public class Shop<T> { int size;"
+                        + " public void size() {} public void add(String a) {}"
+                        + " public void add(List<Map<String, T>> a, int... b) {}"
+                        + " public void only(T a) {} private void hidden() {}"
+                        + " static class Inner { int size; } }");
+
+        assertThat(
+                        docOf(
+                                "{@link Shop#size} {@link Shop#size()} {@link Shop#add}"
+                                        + " {@link Shop#add(java.lang.String name)}"
+                                        + " {@link Shop#add(List, int...) more}"
+                                        + " {@link Shop#only(Object)} {@link Shop#hidden()}"
+                                        + " {@link Shop#add(int)} {@link Shop.Inner#size}"
+                                        + " {@link #none}"))
+                .isEqualTo(
+                        "<a href='#shop.Shop:size'><code>Shop.size</code></a>"
+                                + " <a href='#shop.Shop:size%28%29'><code>Shop.size()</code></a>"
+                                + " <a href='#shop.Shop:add%28List%3CMap%3CString%2C%20T%3E%3E%2C%20int%5B%5D%29'>"
+                                + "<code>Shop.add</code></a>"
+                                + " <a href='#shop.Shop:add%28String%29'>"
+                                + "<code>Shop.add(java.lang.String name)</code></a>"
+                                + " <a href='#shop.Shop:add%28List%3CMap%3CString%2C%20T%3E%3E%2C%20int%5B%5D%29'>"
+                                + "<code>more</code></a>"
+                                + " <a href='#shop.Shop:only%28T%29'><code>Shop.only(Object)</code></a>"
+                                + " <a href='#shop.Shop'><code>Shop.hidden()</code></a>"
+                                + " <a href='#shop.Shop'><code>Shop.add(int)</code></a>"
+                                + " <a href='#shop.Shop'><code>Shop.Inner.size</code></a>"
+                                + " <code>none</code>");
     }
 
     @Test
@@ -81,7 +116,9 @@ class CommentsTest {
                                 "{@summary One.} {@index two} {@systemProperty a.b} {@value #MAX}"
                                         + " {@snippet :\n int a = 1 < 2; } {@snippet file=a.txt}"
                                         + " {@other x}{@inheritDoc}"))
-                .startsWith("One. two <code>a.b</code> <code>MAX</code> <pre><code>")
+                .startsWith(
+                        "One. two <code>a.b</code>"
+                                + " <a href='#shop.Order:MAX'><code>MAX</code></a> <pre><code>")
                 .contains("int a = 1 &lt; 2;")
                 .doesNotContain("other", "inheritDoc", "a.txt");
     }

@@ -10,7 +10,6 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Collectors;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -69,9 +68,7 @@ public class BrowseMojo extends ClassesMojo {
             }
             ProjectDocs docs =
                     SourceReader.read(
-                            sourceRoots.stream().map(Path::of).toList(),
-                            charset(),
-                            types.stream().map(JavaType::fullName).collect(Collectors.toSet()));
+                            sourceRoots.stream().map(Path::of).toList(), charset(), types);
             ClassBrowser.write(browserDirectory.toPath(), title, types, levels, docs);
             getLog().info(
                             "Class browser written: "

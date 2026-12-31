@@ -16,6 +16,7 @@ import com.sun.source.tree.WildcardTree;
 import com.sun.source.util.DocTrees;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.TreePathScanner;
+import io.github.vrooyenjs.diagram.read.JavaType;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.Charset;
@@ -26,6 +27,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -69,11 +71,12 @@ public final class SourceReader extends TreePathScanner<Void, String> {
      *
      * @param folders the folders with the source files; one that does not exist has no files
      * @param encoding the encoding of the files
-     * @param shown the full names of the types that the page shows
+     * @param types the types that the page shows, with the members that it shows
      * @return the comments
      * @throws IOException if a file cannot be read, or this Java has no compiler
      */
-    public static ProjectDocs read(Collection<Path> folders, Charset encoding, Set<String> shown)
+    public static ProjectDocs read(
+            Collection<Path> folders, Charset encoding, Collection<JavaType> types)
             throws IOException {
         ProjectDocs docs = new ProjectDocs();
         List<Path> files = new ArrayList<>();
@@ -106,7 +109,9 @@ public final class SourceReader extends TreePathScanner<Void, String> {
                                     manager.getJavaFileObjectsFromPaths(files));
             List<CompilationUnitTree> units = new ArrayList<>();
             task.parse().forEach(units::add);
-            Set<String> all = new HashSet<>(shown);
+            Map<String, JavaType> shown =
+                    types.stream().collect(Collectors.toMap(JavaType::fullName, type -> type));
+            Set<String> all = new HashSet<>(shown.keySet());
             for (CompilationUnitTree unit : units) {
                 String packageName = TypeFinder.packageOf(unit);
                 unit.getTypeDecls().forEach(type -> addNames(type, packageName, all));

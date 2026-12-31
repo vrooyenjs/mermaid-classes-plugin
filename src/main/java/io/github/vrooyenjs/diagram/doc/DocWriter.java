@@ -316,7 +316,7 @@ final class DocWriter {
     }
 
     /**
-     * Adds the name of a type or a member. It is a link to a type of the page.
+     * Adds the name of a type or a member. It is a link if the page shows it.
      *
      * @param reference the name, for example {@code Order#find(String)}
      * @param label the text to show; empty for the name
@@ -325,13 +325,11 @@ final class DocWriter {
     private void addReference(
             ReferenceTree reference, List<? extends DocTree> label, boolean isCode) {
         String signature = reference.getSignature();
+        int hash = signature.indexOf('#');
         String name = AFTER_TYPE.matcher(signature).replaceFirst("");
-        // A link to the same type goes nowhere.
-        Optional<String> target =
-                name.isEmpty()
-                        ? Optional.empty()
-                        : finder.find(name, type).filter(found -> !found.equals(type));
-        target.ifPresent(to -> html.append("<a href=\"").append(TypeLink.to(to)).append("\">"));
+        String member = hash < 0 ? "" : signature.substring(hash + 1);
+        Optional<String> address = finder.find(name, member, type);
+        address.ifPresent(to -> html.append("<a href=\"").append(to).append("\">"));
         if (isCode) {
             html.append("<code>");
         }
@@ -343,7 +341,7 @@ final class DocWriter {
         if (isCode) {
             html.append("</code>");
         }
-        target.ifPresent(to -> html.append("</a>"));
+        address.ifPresent(to -> html.append("</a>"));
     }
 
     /**

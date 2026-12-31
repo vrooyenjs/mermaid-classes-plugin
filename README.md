@@ -231,7 +231,8 @@ Click a field, a method or a value to see its comment at the top of the page. A 
 diagram does the same. The address then also names the member, so you can keep a link to it.
 
 In the type of a field or a method, each type of the project is a link: in `List<Order>`, a click on
-`Order` goes to it. A `{@link}` or `@see` of a comment also goes to the type that it names.
+`Order` goes to it. A `{@link}` or `@see` of a comment also goes to the type or the member that it names. If the page does
+not show the member, it goes to the type.
 
 The plugin reads the comments from the source files of the project. The page shows the usual elements of
 HTML, but no picture and no style. Of a Markdown comment it shows the paragraphs, the code and the
