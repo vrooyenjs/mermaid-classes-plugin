@@ -7,7 +7,7 @@ A Maven plugin that draws the classes of a project. Its `generate` goal writes o
 each package, with a [Mermaid](https://mermaid.js.org/syntax/classDiagram.html) class diagram. GitHub
 shows such a diagram as a picture. The diagrams use the syntax of the latest Mermaid. The `check` goal
 fails the build when a file is out of date. The `browse` goal writes an [HTML page](#browse-the-classes)
-to go from class to class.
+to go from class to class, with the diagram and the Javadoc of each.
 
 ## What a diagram shows
 
@@ -209,16 +209,37 @@ The `browse` goal writes a page to `target/class-browser`. Open its `index.html`
 mvn process-classes mermaid-classes:browse
 ```
 
-The page has three panels, and each scrolls by itself. The list is on the left, the diagram is in the
-middle, and the details of the selected type are on the right. Drag the line between two panels to change
-their sizes, or select the line and use the arrow keys. The small arrow on the line hides the panel, and
-then shows it again. The web browser keeps these choices. In a narrow window, the panels are under each other.
+![The page: the list of the types, the diagram of one class, and its Javadoc](docs/browse.png)
 
-The list has the packages and their types, with a search. It leaves out the start that all
-packages share. For the selected type it shows a
-diagram of the types near it. Only the selected type has its methods in the diagram, which keeps the
-diagram small. A click on a type goes to that type, also in another package. The Back
-button goes back, and the address of the page names the type.
+On this page you can:
+
+- find a type by its name, and click from type to type in the diagram, the Javadoc and the lists.
+- read the comment of a type, a field, a method or an enum value beside the diagram.
+- read in short sentences what each line of the diagram means.
+- hide the private members with one switch.
+- zoom and drag the diagram, and resize or hide the panels around it.
+- keep a link to a type or a member, because the address of the page names it.
+
+The page works without a network and without a server, because the folder also has a copy of Mermaid.
+To give the page to someone, give the whole folder.
+
+### The panels
+
+The list of the types is on the left, the diagram is in the middle, and the details of the selected type
+are on the right. Each panel scrolls by itself.
+
+- **Resize:** drag the line between two panels, or select the line and use the left and right arrow keys.
+- **Hide:** click the small arrow on the line. It then points back, and shows the panel again.
+
+The web browser keeps these choices, and that of `Show private`. In a narrow window, the panels are under
+each other.
+
+The list leaves out the start that all packages share.
+
+### The diagram
+
+The diagram shows the selected type and the types near it. Only the selected type has its methods, which
+keeps the diagram small. A click on a type goes to that type, also in another package.
 
 A large diagram opens at its full size, with the selected type in the middle. Drag it to see the rest. The
 buttons and Ctrl with the mouse wheel change its size, and `Fit` shows all of it.
@@ -226,29 +247,28 @@ buttons and Ctrl with the mouse wheel change its size, and `Fit` shows all of it
 Under the diagram, short sentences describe the lines of the selected type, such as "holds Money" or "is
 used by Shop". They leave out the lines between the other types.
 
-The details are the Javadoc comments of the type and its members. They list:
+### The details
 
-- The fields and the methods, with who can use them. The switch `Show private` hides or shows the private
-  ones, also in the diagram. `usualMethods` says which of the usual methods to show too.
-- The values of an enum.
+The details are the Javadoc comment of the type, and its fields, methods and enum values with their
+comments. The switch `Show private` hides or shows the private fields and methods, also in the diagram.
 
-Click a field, a method or a value to see its comment at the top of the details. A click on a method in the
-diagram does the same, and shows the details if they are hidden. The address then also names the member, so you can keep a link to it.
+Click the name of a member to see its comment at the top of the details. A click on a method in the
+diagram does the same, and shows the details if they are hidden.
 
 In the type of a field or a method, each type of the project is a link: in `List<Order>`, a click on
-`Order` goes to it. A `{@link}` or `@see` of a comment also goes to the type or the member that it names. If the page does
-not show the member, it goes to the type.
+`Order` goes to it. A `{@link}` or `@see` of a comment goes to the type or the member that it names. If
+the page does not show the member, it goes to the type.
 
 The plugin reads the comments from the source files of the project. The page shows the usual elements of
 HTML, but no picture and no style. Of a Markdown comment it shows the paragraphs, the code and the
 `{@link}`, and the rest as plain text. A method does not get the comment of the method that it overrides.
 
-The page works without a network and without a server, because the folder also has a copy of Mermaid.
-To give the page to someone, give the whole folder.
+### Settings of the page
 
-The diagrams use the settings for a focused diagram, `levels` and `focusRelations`, but not `methods`.
-`nestedTypes`, `includes` and `excludes` select the types. In a project with modules,
-each module gets a page of its own.
+The diagrams use the settings for a focused diagram, `levels` and `focusRelations`. `nestedTypes`,
+`includes` and `excludes` select the types, and `usualMethods` says which of the usual methods to show
+too. The page does not use `methods`, because it has the switch `Show private`. In a project with
+modules, each module gets a page of its own.
 
 ## Use
 
