@@ -1,6 +1,8 @@
 package io.github.vrooyenjs.diagram.write;
 
+import io.github.vrooyenjs.diagram.read.JavaField;
 import io.github.vrooyenjs.diagram.read.JavaType;
+import io.github.vrooyenjs.diagram.read.NamePart;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,7 +12,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.StringJoiner;
 import java.util.TreeMap;
@@ -76,6 +80,8 @@ public final class ClassBrowser {
                                 Collectors.groupingBy(
                                         JavaType::packageName, TreeMap::new, Collectors.toList()));
         OtherTypes others = new OtherTypes(types, new PackageGraph(packages.keySet(), Map.of()));
+        Set<String> known =
+                types.stream().map(JavaType::fullName).collect(Collectors.toUnmodifiableSet());
         StringJoiner all = new StringJoiner(",\n", "", "\n");
         packages.forEach((name, own) -> {
             TypeGraph graph = new TypeGraph(own);
@@ -89,12 +95,48 @@ public final class ClassBrowser {
                                 + quote(type.fullName())
                                 + ", \"kind\": "
                                 + quote(type.kind().mark())
+                                + ", \"fields\": "
+                                + fieldsOf(type, known)
                                 + ", \"diagram\": "
                                 + quote(diagramOf(type, graph, levels, others))
                                 + "}");
             }
         });
         return "const project = {\"title\": " + quote(title) + ", \"types\": [\n" + all + "]};\n";
+    }
+
+    /**
+     * Writes the fields of a type. In the type of a field, a name with a link is a pair.
+     *
+     * @param type the type
+     * @param known the full names of the types that the page shows
+     * @return a list of JavaScript
+     */
+    private static String fieldsOf(JavaType type, Set<String> known) {
+        StringJoiner fields = new StringJoiner(", ", "[", "]");
+        for (JavaField field : type.fields()) {
+            StringJoiner parts = new StringJoiner(", ", "[", "]");
+            for (NamePart part : field.type()) {
+                String text = quote(part.text());
+                parts.add(
+                        known.contains(part.target())
+                                ? "[" + text + ", " + quote(part.target()) + "]"
+                                : text);
+            }
+            fields.add(
+                    "{\"name\": "
+                            + quote(field.name())
+                            + ", \"access\": "
+                            + quote(
+                                    field.visibility().name().toLowerCase(Locale.ROOT)
+                                            + (field.isStatic() ? " static" : ""))
+                            + ", \"constant\": "
+                            + field.isEnumConstant()
+                            + ", \"type\": "
+                            + parts
+                            + "}");
+        }
+        return fields.toString();
     }
 
     /**

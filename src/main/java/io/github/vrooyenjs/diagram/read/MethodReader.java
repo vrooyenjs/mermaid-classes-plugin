@@ -5,8 +5,6 @@ import java.lang.classfile.ClassModel;
 import java.lang.classfile.FieldModel;
 import java.lang.classfile.MethodModel;
 import java.lang.classfile.MethodSignature;
-import java.lang.classfile.Signature;
-import java.lang.constant.ClassDesc;
 import java.lang.constant.ConstantDescs;
 import java.lang.reflect.AccessFlag;
 import java.util.ArrayList;
@@ -15,7 +13,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /** Reads the methods of one compiled class. */
 final class MethodReader {
@@ -36,8 +33,8 @@ final class MethodReader {
     /** The kind of the class. */
     private final TypeKind kind;
 
-    /** The types that a diagram shows. */
-    private final TypeHomes homes;
+    /** Writes the types. */
+    private final TypeWriter names;
 
     /** The names of the fields that belong to an object. */
     private final Set<String> fields = new HashSet<>();
@@ -51,7 +48,7 @@ final class MethodReader {
      * @param homes the types that a diagram shows
      */
     private MethodReader(ClassModel model, String type, TypeKind kind, TypeHomes homes) {
-        this.homes = homes;
+        names = new TypeWriter(homes);
         this.type = type;
         this.kind = kind;
         for (FieldModel field : model.fields()) {
@@ -101,14 +98,14 @@ final class MethodReader {
                 method.findAttribute(Attributes.signature())
                         .map(attribute -> attribute.asMethodSignature())
                         .orElseGet(() -> MethodSignature.of(method.methodTypeSymbol()));
-        List<String> parameters = signature.arguments().stream().map(this::nameOf).toList();
-        String result = nameOf(signature.result());
+        List<String> parameters = signature.arguments().stream().map(names::textOf).toList();
+        String result = names.textOf(signature.result());
         boolean constructor = method.methodName().equalsString(ConstantDescs.INIT_NAME);
         String name = constructor ? type : method.methodName().stringValue();
         boolean isStatic = method.flags().has(AccessFlag.STATIC);
         return new JavaMethod(
                 name,
-                visibilityOf(method),
+                Visibility.of(method.flags()),
                 constructor
                         ? MethodRole.CONSTRUCTORS
                         : roleOf(name, parameters, VOID.equals(result), isStatic),
@@ -116,22 +113,6 @@ final class MethodReader {
                 method.flags().has(AccessFlag.ABSTRACT),
                 parameters,
                 VOID.equals(result) ? "" : result);
-    }
-
-    /**
-     * Who can call a method.
-     *
-     * @param method the method
-     * @return the visibility
-     */
-    private static Visibility visibilityOf(MethodModel method) {
-        if (method.flags().has(AccessFlag.PUBLIC)) {
-            return Visibility.PUBLIC;
-        }
-        if (method.flags().has(AccessFlag.PROTECTED)) {
-            return Visibility.PROTECTED;
-        }
-        return method.flags().has(AccessFlag.PRIVATE) ? Visibility.PRIVATE : Visibility.PACKAGE;
     }
 
     /**
@@ -178,61 +159,5 @@ final class MethodReader {
         String rest = name.substring(word.length());
         String field = rest.substring(0, 1).toLowerCase(Locale.ROOT) + rest.substring(1);
         return fields.contains(field) || fields.contains(rest) || fields.contains(name);
-    }
-
-    /**
-     * The name of a type for a reader.
-     *
-     * @param signature the type
-     * @return for example {@code Map<String, Order[]>}
-     */
-    private String nameOf(Signature signature) {
-        return switch (signature) {
-            case Signature.BaseTypeSig base ->
-                    ClassDesc.ofDescriptor(String.valueOf(base.baseType())).displayName();
-            case Signature.TypeVarSig variable -> variable.identifier();
-            case Signature.ArrayTypeSig array -> nameOf(array.componentSignature()) + "[]";
-            case Signature.ClassTypeSig named -> {
-                String simple = simpleNameOf(named.classDesc());
-                yield named.typeArgs().isEmpty()
-                        ? simple
-                        : named.typeArgs().stream()
-                                .map(this::nameOf)
-                                .collect(Collectors.joining(", ", simple + "<", ">"));
-            }
-        };
-    }
-
-    /**
-     * The name of a class without its package and the classes around it.
-     *
-     * @param type the class
-     * @return for example {@code Entry} for {@code java.util.Map.Entry}
-     */
-    private String simpleNameOf(ClassDesc type) {
-        if (homes.shows(type)) {
-            String name = homes.of(type);
-            return name.substring(name.lastIndexOf('.') + 1);
-        }
-        String name = type.displayName();
-        return name.substring(name.lastIndexOf('$') + 1);
-    }
-
-    /**
-     * The name of a type argument for a reader.
-     *
-     * @param argument the type argument
-     * @return for example {@code ? extends Order}
-     */
-    private String nameOf(Signature.TypeArg argument) {
-        return switch (argument) {
-            case Signature.TypeArg.Unbounded _ -> "?";
-            case Signature.TypeArg.Bounded bounded ->
-                    switch (bounded.wildcardIndicator()) {
-                        case NONE -> nameOf(bounded.boundType());
-                        case EXTENDS -> "? extends " + nameOf(bounded.boundType());
-                        case SUPER -> "? super " + nameOf(bounded.boundType());
-                    };
-        };
     }
 }

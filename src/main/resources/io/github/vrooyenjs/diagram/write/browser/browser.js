@@ -16,6 +16,13 @@
       maxEdges: 100000,
     });
 
+  const linkTo = (id, text) => {
+    const link = document.createElement("a");
+    link.href = "#" + encodeURIComponent(id);
+    link.textContent = text;
+    return link;
+  };
+
   const fillTree = () => {
     const lists = new Map();
     for (const type of project.types) {
@@ -29,9 +36,7 @@
         lists.set(type.package, list);
       }
       const item = document.createElement("li");
-      const link = document.createElement("a");
-      link.href = "#" + encodeURIComponent(type.id);
-      link.textContent = type.name;
+      const link = linkTo(type.id, type.name);
       item.append(link);
       lists.get(type.package).append(item);
       links.set(type.id, link);
@@ -63,12 +68,43 @@
     }
   };
 
+  // A part of a type is a text, or a pair of a text and the full name of a type to go to.
+  const rowOf = (field) => {
+    const row = document.createElement("tr");
+    const type = document.createElement("td");
+    type.append(
+      ...field.type.map((part) => (Array.isArray(part) ? linkTo(part[1], part[0]) : part)),
+    );
+    row.insertCell().textContent = field.name;
+    row.append(type);
+    row.insertCell().textContent = field.access;
+    return row;
+  };
+
+  const fillFields = (type) => {
+    const values = type.fields.filter((field) => field.constant);
+    const fields = type.fields.filter((field) => !field.constant);
+    element("values").hidden = values.length === 0;
+    element("fields").hidden = fields.length === 0;
+    element("values")
+      .querySelector("ul")
+      .replaceChildren(
+        ...values.map((value) => {
+          const item = document.createElement("li");
+          item.textContent = value.name;
+          return item;
+        }),
+      );
+    element("fields").querySelector("tbody").replaceChildren(...fields.map(rowOf));
+  };
+
   const show = () => {
     const type = selected();
     document.title = type.name + " - " + project.title;
     element("package").textContent = type.package;
     element("name").textContent = type.name;
     element("kind").textContent = type.kind || "Class";
+    fillFields(type);
     links.forEach((link) => link.removeAttribute("aria-current"));
     const link = links.get(type.id);
     link.setAttribute("aria-current", "page");

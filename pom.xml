@@ -300,6 +300,13 @@
                   <include>SECURITY.md</include>
                   <include>.github/**/*.yml</include>
                   <include>src/it/*/verify.groovy</include>
+                </includes>
+                <trimTrailingWhitespace />
+                <endWithNewline />
+              </format>
+              <!-- Spotless gives all files of a format the same line ends. These have those of Linux. -->
+              <format>
+                <includes>
                   <include>src/main/resources/**</include>
                 </includes>
                 <trimTrailingWhitespace />

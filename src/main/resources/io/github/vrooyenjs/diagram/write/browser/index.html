@@ -17,7 +17,22 @@
   <p id="package"></p>
   <h1 id="name" tabindex="-1"></h1>
   <p id="kind"></p>
-  <div id="diagram"></div>
+  <div id="content">
+    <div id="diagram"></div>
+    <div id="members">
+      <section id="values" aria-labelledby="values-title">
+        <h2 id="values-title">Values</h2>
+        <ul></ul>
+      </section>
+      <section id="fields" aria-labelledby="fields-title">
+        <h2 id="fields-title">Fields</h2>
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Access</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
 </main>
 <script src="mermaid.min.js"></script>
 <script src="classes.js"></script>

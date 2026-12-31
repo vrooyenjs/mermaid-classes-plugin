@@ -46,9 +46,11 @@ class BrowseMojoTest {
                         """
                         const project = {"title": "My \\"shop\\"", "types": [
                         {"package": "bank", "name": "Money", "id": "bank.Money", "kind": "", \
-                        "diagram": "classDiagram\\n    class Money\\n\
+                        "fields": [], "diagram": "classDiagram\\n    class Money\\n\
                             click Money href \\"#bank.Money\\""},
                         {"package": "shop", "name": "Order", "id": "shop.Order", "kind": "", \
+                        "fields": [{"name": "total", "access": "package", \
+                        "constant": false, "type": [["Money", "bank.Money"]]}], \
                         "diagram": "classDiagram\\n    class Order {\\n        +pay()\\n    }\\n\
                             class other1[\\"bank.Money\\"]\\n\
                             style other1 stroke:#999,stroke-dasharray:5\\n\
@@ -82,6 +84,42 @@ class BrowseMojoTest {
                 .contains("\"id\": \"shop.$\\u00e9\"")
                 .contains("click type1 href \\\"#shop.%24%C3%A9\\\"")
                 .matches("[\\n -~]*");
+    }
+
+    @Test
+    void linksEachTypeOfTheProjectInAField() throws IOException, MojoExecutionException {
+        sources.add(
+                "shop/Order.java",
+                "package shop; import java.util.*; class Order<T> {"
+                        + " protected static Map<String, ? extends Order<String>[]> all;"
+                        + " public List<? super Line> lines; private int[] counts; List<?> any;"
+                        + " static class Line {} class Inner {} }");
+
+        assertThat(classes())
+                .contains(
+                        """
+                        "fields": [\
+                        {"name": "all", "access": "protected static", "constant": false, \
+                        "type": ["Map", "<", "String", ", ", "? extends ", \
+                        ["Order", "shop.Order"], "<", "String", ">", "[]", ">"]}, \
+                        {"name": "lines", "access": "public", "constant": false, \
+                        "type": ["List", "<", "? super ", ["Line", "shop.Order"], ">"]}, \
+                        {"name": "counts", "access": "private", "constant": false, \
+                        "type": ["int", "[]"]}, \
+                        {"name": "any", "access": "package", "constant": false, \
+                        "type": ["List", "<", "?", ">"]}]\
+                        """);
+    }
+
+    @Test
+    void marksTheValuesOfAnEnum() throws IOException, MojoExecutionException {
+        sources.add("Size.java", "enum Size { BIG, SMALL; static final Size USUAL = BIG; }");
+
+        assertThat(classes())
+                .contains("{\"name\": \"BIG\", \"access\": \"public static\", \"constant\": true")
+                .contains(
+                        "{\"name\": \"USUAL\", \"access\": \"package static\", \"constant\": false")
+                .doesNotContain("$VALUES");
     }
 
     @Test

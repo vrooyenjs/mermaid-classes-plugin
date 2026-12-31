@@ -33,6 +33,7 @@ final class ClassReader {
                 packageName.isEmpty() ? fullName : fullName.substring(packageName.length() + 1),
                 kind,
                 RelationReader.read(model, homes, names),
+                FieldReader.read(model, homes),
                 MethodReader.read(
                         model, fullName.substring(fullName.lastIndexOf('.') + 1), kind, homes));
     }

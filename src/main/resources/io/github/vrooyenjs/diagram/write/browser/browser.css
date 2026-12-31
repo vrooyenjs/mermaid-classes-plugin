@@ -100,9 +100,56 @@ h1:focus {
   outline: none;
 }
 
-#diagram {
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+#content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2rem;
   margin-top: 1.5rem;
+}
+
+#diagram,
+#members {
   overflow: auto;
+}
+
+#members ul {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+#members a {
+  color: var(--accent);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.35rem 1rem 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+th,
+td:last-child {
+  color: var(--quiet);
+  font-weight: normal;
+}
+
+@media (min-width: 75rem) {
+  #content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+  }
 }
 
 @media (max-width: 45rem) {

@@ -213,6 +213,9 @@ The page has a list of the packages and their types, with a search. For the sele
 diagram of the types near it. A click on a type goes to that type, also in another package. The Back
 button goes back, and the address of the page names the type.
 
+The page also lists all fields of the type, with who can use them. In the type of a field, each type of
+the project is a link: in `List<Order>`, a click on `Order` goes to it. An enum shows its values.
+
 The page works without a network and without a server, because the folder also has a copy of Mermaid.
 To give the page to someone, give the whole folder.
 
