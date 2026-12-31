@@ -95,7 +95,8 @@ public final class ClassBrowser {
     }
 
     /**
-     * Draws a type and the types near it. Each box is a link to its type.
+     * Draws a type and the types near it. Each box is a link to its type. Only the type itself
+     * shows its methods, because those of the others make a diagram too large to read.
      *
      * @param type the type in the middle
      * @param graph the types of its package
@@ -104,7 +105,10 @@ public final class ClassBrowser {
      * @return the text for Mermaid
      */
     private static String diagramOf(JavaType type, TypeGraph graph, int levels, OtherTypes others) {
-        List<JavaType> near = graph.near(type.fullName(), levels);
+        List<JavaType> near =
+                graph.near(type.fullName(), levels).stream()
+                        .map(other -> other.equals(type) ? other : withoutMethods(other))
+                        .toList();
         List<JavaType> outside = others.of(graph.near(type.fullName(), levels - 1));
         StringJoiner lines = new StringJoiner("\n");
         Map<String, String> ids = ClassDiagram.draw(near, outside, others, lines);
@@ -112,5 +116,21 @@ public final class ClassBrowser {
                 .forEach((name, id) ->
                         lines.add("    click " + id + " href \"" + TypeLink.to(name) + "\""));
         return lines.toString();
+    }
+
+    /**
+     * Leaves out the methods of a type.
+     *
+     * @param type the type
+     * @return the type with the rest
+     */
+    private static JavaType withoutMethods(JavaType type) {
+        return new JavaType(
+                type.packageName(),
+                type.name(),
+                type.kind(),
+                type.relations(),
+                type.fields(),
+                List.of());
     }
 }

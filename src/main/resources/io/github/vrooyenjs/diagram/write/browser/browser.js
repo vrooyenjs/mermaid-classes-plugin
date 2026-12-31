@@ -12,6 +12,7 @@
       startOnLoad: false,
       securityLevel: "strict",
       theme: dark.matches ? "dark" : "default",
+      class: { hideEmptyMembersBox: true },
       maxTextSize: 10000000,
       maxEdges: 100000,
     });

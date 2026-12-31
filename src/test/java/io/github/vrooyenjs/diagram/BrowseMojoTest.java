@@ -127,6 +127,13 @@ class BrowseMojoTest {
     }
 
     @Test
+    void onlyTheTypeItselfShowsItsMethods() throws IOException, MojoExecutionException {
+        sources.add(FILE, "class A { B b; public void a() {} } class B { public void b() {} }");
+
+        assertThat(firstDiagram(classes())).contains("+a()", "A --> B").doesNotContain("+b()");
+    }
+
+    @Test
     void levelsSaysHowFarADiagramGoes() throws IOException, MojoExecutionException {
         sources.add(FILE, "class A { B b; } class B { C c; } class C {}");
 
