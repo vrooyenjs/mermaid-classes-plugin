@@ -19,7 +19,15 @@
   <p id="kind"></p>
   <div id="doc" class="doc"></div>
   <div id="content">
-    <div id="diagram"></div>
+    <div id="drawing">
+      <div id="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="smaller" aria-label="Zoom out">&minus;</button>
+        <button type="button" id="larger" aria-label="Zoom in">+</button>
+        <button type="button" id="fit">Fit</button>
+        <button type="button" id="full">Full size</button>
+      </div>
+      <div id="diagram" role="region" aria-label="Diagram" tabindex="0"></div>
+    </div>
     <div id="members">
       <section id="values" aria-labelledby="values-title">
         <h2 id="values-title">Values</h2>

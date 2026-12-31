@@ -214,6 +214,9 @@ diagram of the types near it. Only the selected type has its methods in the diag
 diagram small. A click on a type goes to that type, also in another package. The Back
 button goes back, and the address of the page names the type.
 
+A large diagram opens at its full size, with the selected type in the middle. Drag it to see the rest. The
+buttons and Ctrl with the mouse wheel change its size, and `Fit` shows all of it.
+
 The page also shows the Javadoc comments of the type and its members. It lists:
 
 - All fields, with who can use them.

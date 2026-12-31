@@ -112,9 +112,44 @@ h2 {
   margin-top: 1.5rem;
 }
 
-#diagram,
 #members {
   overflow: auto;
+}
+
+#zoom {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+#zoom button {
+  min-width: 2rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--side);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#zoom button:hover {
+  border-color: var(--accent);
+}
+
+#diagram {
+  max-height: 75vh;
+  overflow: auto;
+  cursor: grab;
+}
+
+#diagram.dragged {
+  cursor: grabbing;
+  user-select: none;
+}
+
+#diagram svg {
+  display: block;
 }
 
 #members section {

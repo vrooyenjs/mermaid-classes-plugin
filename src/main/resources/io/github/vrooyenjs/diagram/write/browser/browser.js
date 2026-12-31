@@ -5,6 +5,7 @@
   const element = (id) => document.getElementById(id);
   const dark = matchMedia("(prefers-color-scheme: dark)");
   let draws = 0;
+  let scale = 1;
 
   // "strict" keeps scripts out of a diagram. The links still work.
   const setTheme = () =>
@@ -52,6 +53,92 @@
     }
   };
 
+  // Gives the picture its own size times the scale. The area around it has the scroll bars.
+  const setScale = (value) => {
+    const area = element("diagram");
+    const svg = area.querySelector("svg");
+    if (!svg) {
+      return;
+    }
+    const next = Math.min(Math.max(value, 0.05), 4);
+    const middle = [area.clientWidth / 2, area.clientHeight / 2];
+    const from = [area.scrollLeft + middle[0], area.scrollTop + middle[1]];
+    const { width, height } = svg.viewBox.baseVal;
+    svg.style.maxWidth = "none";
+    svg.style.width = width * next + "px";
+    svg.style.height = height * next + "px";
+    // What is in the middle stays there.
+    area.scrollLeft = (from[0] * next) / scale - middle[0];
+    area.scrollTop = (from[1] * next) / scale - middle[1];
+    scale = next;
+  };
+
+  const fit = () => {
+    const area = element("diagram");
+    const svg = area.querySelector("svg");
+    if (svg) {
+      const { width, height } = svg.viewBox.baseVal;
+      const most = innerHeight * 0.75;
+      setScale(Math.min(area.clientWidth / width, most / height, 1));
+    }
+  };
+
+  // Puts the box of a type in the middle. If it is too large for that, its top left corner shows.
+  const goToType = (type) => {
+    const area = element("diagram");
+    const link = [...area.querySelectorAll("a")].find(
+      (other) => decodeURIComponent(other.href.baseVal.slice(1)) === type.id,
+    );
+    if (link) {
+      const box = link.getBoundingClientRect();
+      const view = area.getBoundingClientRect();
+      area.scrollLeft += box.left - view.left - Math.max((view.width - box.width) / 2, 16);
+      area.scrollTop += box.top - view.top - Math.max((view.height - box.height) / 2, 16);
+    }
+  };
+
+  // A drag moves the picture. It must not also count as a click on a type.
+  const addDrag = () => {
+    const area = element("diagram");
+    let start = null;
+    let moved = false;
+    area.addEventListener("pointerdown", (event) => {
+      moved = false;
+      // A finger already scrolls the area.
+      if (event.button === 0 && event.pointerType === "mouse") {
+        start = [event.clientX + area.scrollLeft, event.clientY + area.scrollTop];
+      }
+    });
+    addEventListener("pointermove", (event) => {
+      if (!start) {
+        return;
+      }
+      const left = start[0] - event.clientX;
+      const top = start[1] - event.clientY;
+      if (moved || Math.hypot(left - area.scrollLeft, top - area.scrollTop) > 4) {
+        moved = true;
+        area.classList.add("dragged");
+        area.scrollLeft = left;
+        area.scrollTop = top;
+      }
+    });
+    addEventListener("pointerup", () => {
+      start = null;
+      area.classList.remove("dragged");
+    });
+    area.addEventListener("dragstart", (event) => event.preventDefault());
+    area.addEventListener(
+      "click",
+      (event) => {
+        if (moved) {
+          event.preventDefault();
+          moved = false;
+        }
+      },
+      true,
+    );
+  };
+
   const draw = async (type) => {
     draws++;
     const own = draws;
@@ -61,6 +148,8 @@
       // A slow diagram must not replace that of a newer selection.
       if (own === draws) {
         target.innerHTML = svg;
+        setScale(1);
+        goToType(type);
       }
     } catch (error) {
       if (own === draws) {
@@ -166,6 +255,25 @@
   };
 
   setTheme();
+  addDrag();
+  element("smaller").addEventListener("click", () => setScale(scale / 1.25));
+  element("larger").addEventListener("click", () => setScale(scale * 1.25));
+  element("fit").addEventListener("click", fit);
+  element("full").addEventListener("click", () => {
+    setScale(1);
+    goToType(selected());
+  });
+  // Without Ctrl, the wheel scrolls.
+  element("diagram").addEventListener(
+    "wheel",
+    (event) => {
+      if (event.ctrlKey) {
+        event.preventDefault();
+        setScale(scale * (event.deltaY < 0 ? 1.1 : 1 / 1.1));
+      }
+    },
+    { passive: false },
+  );
   element("project").textContent = project.title;
   fillTree();
   show();
